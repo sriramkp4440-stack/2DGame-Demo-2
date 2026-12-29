@@ -42,9 +42,14 @@
   const btnHowto = document.getElementById('btn-howto');
   const btnHowtoBack = document.getElementById('btn-howto-back');
   const btnMenuSound = document.getElementById('btn-menu-sound');
+  const btnMenuExit = document.getElementById('btn-menu-exit');
   const btnResume = document.getElementById('btn-resume');
   const btnRestartPause = document.getElementById('btn-restart-pause');
   const btnPauseMenu = document.getElementById('btn-pause-menu');
+  const btnExitToMenu = document.getElementById('btn-exit-to-menu');
+  const btnExitGame = document.getElementById('btn-exit-game');
+  const btnExitCancel = document.getElementById('btn-exit-cancel');
+  const btnExitedReturn = document.getElementById('btn-exited-return');
   const btnNextLevel = document.getElementById('btn-next-level');
   const btnRestart = document.getElementById('btn-restart');
   const btnGameoverLevels = document.getElementById('btn-gameover-levels');
@@ -54,6 +59,8 @@
   const screenLevels = document.getElementById('screen-levels');
   const levelGrid = document.getElementById('level-grid');
   const screenHowto = document.getElementById('screen-howto');
+  const screenExit = document.getElementById('screen-exit');
+  const screenExited = document.getElementById('screen-exited');
   const loaderFill = document.getElementById('loader-fill');
   const loaderPct = document.getElementById('loader-pct');
   const loaderStatus = document.getElementById('loader-status');
@@ -215,12 +222,15 @@
     screenLevels.classList.toggle('hidden', state !== 'LEVELS');
     screenHowto.classList.toggle('hidden', state !== 'HOWTO');
     screenPause.classList.toggle('hidden', state !== 'PAUSED');
+    screenExit.classList.toggle('hidden', state !== 'EXIT');
+    screenExited.classList.toggle('hidden', state !== 'EXITED');
     screenGameOver.classList.toggle('hidden', state !== 'GAMEOVER');
     const inMatch =
       state !== 'LOADING' &&
       state !== 'START' &&
       state !== 'LEVELS' &&
       state !== 'HOWTO' &&
+      state !== 'EXITED' &&
       state !== 'GAMEOVER';
     hud.classList.toggle('hidden', !inMatch);
     shootBar.classList.toggle('hidden', !inMatch);
@@ -274,11 +284,35 @@
     }
   }
   let stateBeforePause = 'AIMING';
+  let stateBeforeExit = 'PAUSED';
 
-  function exitMatch() {
+  function openExitPrompt() {
+    buttonCharging = false;
+    btnShoot.classList.remove('charging');
+    stateBeforeExit = state;
+    setOverlayState('EXIT');
+  }
+
+  function cancelExitPrompt() {
+    setOverlayState(stateBeforeExit || 'START');
+    lastTime = performance.now();
+  }
+
+  function exitToMenu() {
     buttonCharging = false;
     btnShoot.classList.remove('charging');
     setOverlayState('START');
+  }
+
+  function exitGameCompletely() {
+    buttonCharging = false;
+    btnShoot.classList.remove('charging');
+    setOverlayState('EXITED');
+    try {
+      window.close();
+    } catch (_) {
+      // Browser may block window.close(); #screen-exited remains visible
+    }
   }
 
   function finishMatch() {
@@ -452,11 +486,14 @@
     if (strikerKickTime > 0) strikerKickTime = Math.max(0, strikerKickTime - dt);
 
     if (input.consumePausePressed()) {
-      if (
+      if (state === 'EXIT') {
+        cancelExitPrompt();
+      } else if (
         state !== 'LOADING' &&
         state !== 'START' &&
         state !== 'LEVELS' &&
         state !== 'HOWTO' &&
+        state !== 'EXITED' &&
         state !== 'GAMEOVER'
       ) {
         togglePause();
@@ -484,7 +521,17 @@
       return;
     }
 
-    if (state === 'PAUSED' || state === 'START' || state === 'LEVELS' || state === 'HOWTO' || state === 'GAMEOVER') return;
+    if (
+      state === 'PAUSED' ||
+      state === 'EXIT' ||
+      state === 'EXITED' ||
+      state === 'START' ||
+      state === 'LEVELS' ||
+      state === 'HOWTO' ||
+      state === 'GAMEOVER'
+    ) {
+      return;
+    }
 
     // Keyboard aiming
     if (state === 'AIMING') {
@@ -1083,18 +1130,23 @@
     sound.toggleMute();
     updateMuteIcon();
   });
+  btnMenuExit.addEventListener('click', exitGameCompletely);
   btnNextLevel.addEventListener('click', () => startMatch(currentLevel + 1));
   btnRestart.addEventListener('click', () => startMatch(currentLevel));
   btnRestartPause.addEventListener('click', () => startMatch(currentLevel));
-  btnPauseMenu.addEventListener('click', exitMatch);
+  btnPauseMenu.addEventListener('click', openExitPrompt);
+  btnExitToMenu.addEventListener('click', exitToMenu);
+  btnExitGame.addEventListener('click', exitGameCompletely);
+  btnExitCancel.addEventListener('click', cancelExitPrompt);
+  btnExitedReturn.addEventListener('click', exitToMenu);
   btnGameoverLevels.addEventListener('click', () => {
     renderLevelGrid();
     setOverlayState('LEVELS');
   });
-  btnGameoverMenu.addEventListener('click', exitMatch);
+  btnGameoverMenu.addEventListener('click', exitToMenu);
   btnResume.addEventListener('click', togglePause);
   btnPause.addEventListener('click', togglePause);
-  btnExit.addEventListener('click', exitMatch);
+  btnExit.addEventListener('click', openExitPrompt);
 
   btnMute.addEventListener('click', () => {
     sound.unlock();

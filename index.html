@@ -97,6 +97,7 @@
           <button id="btn-levels" class="secondary-btn" type="button">Select Level (1–10)</button>
           <button id="btn-howto" class="secondary-btn" type="button">How to Play</button>
           <button id="btn-menu-sound" class="secondary-btn" type="button">Sound: ON</button>
+          <button id="btn-menu-exit" class="secondary-btn danger-btn" type="button">Exit Game</button>
         </nav>
       </div>
     </section>
@@ -140,8 +141,32 @@
         <div class="btn-stack">
           <button id="btn-resume" class="primary-btn" type="button">Resume</button>
           <button id="btn-restart-pause" class="secondary-btn" type="button">Restart Match</button>
-          <button id="btn-pause-menu" class="secondary-btn" type="button">Exit Match</button>
+          <button id="btn-pause-menu" class="secondary-btn danger-btn" type="button">Exit</button>
         </div>
+      </div>
+    </section>
+
+    <!-- Exit Choice Overlay -->
+    <section id="screen-exit" class="overlay hidden">
+      <div class="card">
+        <p class="badge danger">EXIT OPTIONS</p>
+        <h2>Leave Match?</h2>
+        <p class="subtitle">Choose whether to return to the main menu or exit the game.</p>
+        <div class="btn-stack">
+          <button id="btn-exit-to-menu" class="primary-btn" type="button">Back to Menu</button>
+          <button id="btn-exit-game" class="secondary-btn danger-btn" type="button">Exit Game</button>
+          <button id="btn-exit-cancel" class="secondary-btn" type="button">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exited Screen Overlay -->
+    <section id="screen-exited" class="overlay hidden">
+      <div class="card">
+        <p class="badge">PENALTY PUZZLE</p>
+        <h2>Thanks for Playing!</h2>
+        <p class="subtitle">You have exited the game. You may close this tab or return to the main menu anytime.</p>
+        <button id="btn-exited-return" class="primary-btn" type="button">Return to Menu</button>
       </div>
     </section>
 
