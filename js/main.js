@@ -1,5 +1,5 @@
 /**
- * Penalty Pro — Sports G0202 Core (Medium Difficulty)
+ * Penalty Pro — Sports G0202 Core (Progressive Difficulty)
  * Choose shot direction and power to beat a good goalkeeper across all devices.
  */
 (function (global) {
@@ -16,6 +16,8 @@
   const hudKick = document.getElementById('hud-kick');
   const hudGoals = document.getElementById('hud-goals');
   const hudScore = document.getElementById('hud-score');
+  const hudTime = document.getElementById('hud-time');
+  const hudTimer = document.getElementById('hud-timer');
   const btnMute = document.getElementById('btn-mute');
   const btnPause = document.getElementById('btn-pause');
   const btnExit = document.getElementById('btn-exit');
@@ -75,20 +77,21 @@
 
   // 10-Level Gradual Difficulty Progression
   const LEVELS = [
-    { level: 1, name: 'Warmup', targetGoals: 2, reaction: 0.26, readChance: 0.40, diveSpeed: 2.4, reach: 0.20 },
-    { level: 2, name: 'Rookie', targetGoals: 2, reaction: 0.24, readChance: 0.45, diveSpeed: 2.6, reach: 0.21 },
-    { level: 3, name: 'Amateur', targetGoals: 3, reaction: 0.22, readChance: 0.50, diveSpeed: 2.8, reach: 0.22 },
-    { level: 4, name: 'Club', targetGoals: 3, reaction: 0.20, readChance: 0.54, diveSpeed: 3.0, reach: 0.23 },
-    { level: 5, name: 'Semi-Pro', targetGoals: 3, reaction: 0.18, readChance: 0.58, diveSpeed: 3.2, reach: 0.24 },
-    { level: 6, name: 'Pro', targetGoals: 3, reaction: 0.16, readChance: 0.62, diveSpeed: 3.5, reach: 0.25 },
-    { level: 7, name: 'National', targetGoals: 4, reaction: 0.14, readChance: 0.66, diveSpeed: 3.8, reach: 0.26 },
-    { level: 8, name: 'Continental', targetGoals: 4, reaction: 0.12, readChance: 0.70, diveSpeed: 4.1, reach: 0.27 },
-    { level: 9, name: 'World Class', targetGoals: 4, reaction: 0.10, readChance: 0.74, diveSpeed: 4.4, reach: 0.28 },
-    { level: 10, name: 'Legend', targetGoals: 4, reaction: 0.09, readChance: 0.78, diveSpeed: 4.7, reach: 0.29 },
+    { level: 1, name: 'Warmup', targetGoals: 2, reaction: 0.24, readChance: 0.43, diveSpeed: 2.6, reach: 0.21 },
+    { level: 2, name: 'Rookie', targetGoals: 2, reaction: 0.22, readChance: 0.48, diveSpeed: 2.8, reach: 0.22 },
+    { level: 3, name: 'Amateur', targetGoals: 3, reaction: 0.20, readChance: 0.53, diveSpeed: 3.0, reach: 0.23 },
+    { level: 4, name: 'Club', targetGoals: 3, reaction: 0.18, readChance: 0.57, diveSpeed: 3.2, reach: 0.24 },
+    { level: 5, name: 'Semi-Pro', targetGoals: 3, reaction: 0.16, readChance: 0.61, diveSpeed: 3.4, reach: 0.25 },
+    { level: 6, name: 'Pro', targetGoals: 3, reaction: 0.14, readChance: 0.65, diveSpeed: 3.7, reach: 0.26 },
+    { level: 7, name: 'National', targetGoals: 4, reaction: 0.12, readChance: 0.69, diveSpeed: 4.0, reach: 0.27 },
+    { level: 8, name: 'Continental', targetGoals: 4, reaction: 0.10, readChance: 0.73, diveSpeed: 4.3, reach: 0.28 },
+    { level: 9, name: 'World Class', targetGoals: 4, reaction: 0.08, readChance: 0.77, diveSpeed: 4.6, reach: 0.29 },
+    { level: 10, name: 'Legend', targetGoals: 4, reaction: 0.07, readChance: 0.81, diveSpeed: 4.9, reach: 0.30 },
   ];
 
   // Match State
   const TOTAL_KICKS = 5;
+  const LEVEL_TIME_LIMIT = 3 * 60;
   let state = 'LOADING'; // LOADING | START | LEVELS | HOWTO | AIMING | CHARGING | FLYING | RESULT | PAUSED | GAMEOVER
   let loadProgress = 0;
   let unlockedLevel = Math.max(1, Math.min(10, Number(localStorage.getItem('penalty_unlocked') || 1)));
@@ -96,6 +99,7 @@
   let kickIndex = 1;
   let goals = 0;
   let score = 0;
+  let timeRemaining = LEVEL_TIME_LIMIT;
   let bestScore = Number(localStorage.getItem('penalty_best') || 0);
   let lastTime = 0;
   let resultTimer = 0;
@@ -128,7 +132,7 @@
     rebound: false,
   };
 
-  // Goalkeeper (Medium Difficulty AI)
+  // Goalkeeper (Progressive Difficulty AI)
   const keeper = {
     nx: 0, // -1 to 1 across goal width
     ny: 0.36, // height factor
@@ -183,6 +187,9 @@
     hudKick.textContent = `${Math.min(kickIndex, TOTAL_KICKS)} / ${TOTAL_KICKS}`;
     hudGoals.textContent = `${goals} / ${cfg.targetGoals}`;
     hudScore.textContent = score.toLocaleString();
+    const timeSeconds = Math.max(0, Math.ceil(timeRemaining));
+    hudTime.textContent = `${String(Math.floor(timeSeconds / 60)).padStart(2, '0')}:${String(timeSeconds % 60).padStart(2, '0')}`;
+    hudTimer.classList.toggle('urgent', timeSeconds <= 30);
     startBest.textContent = bestScore.toLocaleString();
     btnStart.textContent = `Play Level ${unlockedLevel}`;
   }
@@ -271,6 +278,7 @@
     kickIndex = 1;
     goals = 0;
     score = 0;
+    timeRemaining = LEVEL_TIME_LIMIT;
     resetRound();
   }
 
@@ -315,7 +323,7 @@
     }
   }
 
-  function finishMatch() {
+  function finishMatch(timeExpired = false) {
     const cfg = getLevelConfig();
     if (score > bestScore) {
       bestScore = score;
@@ -328,13 +336,19 @@
     }
     updateHUD();
 
-    resultBadge.textContent = passed ? `LEVEL ${cfg.level} CLEARED` : `LEVEL ${cfg.level} FAILED`;
+    resultBadge.textContent = timeExpired && !passed
+      ? `TIME UP — LEVEL ${cfg.level} FAILED`
+      : passed
+        ? `LEVEL ${cfg.level} CLEARED`
+        : `LEVEL ${cfg.level} FAILED`;
     resultBadge.className = passed ? 'badge' : 'badge danger';
     resultTitle.textContent = passed
       ? currentLevel === LEVELS.length
         ? 'Champion! All 10 Levels Cleared!'
         : `${cfg.name} Complete!`
-      : `Needed ${cfg.targetGoals} Goals`;
+      : timeExpired
+        ? `Time's up! Needed ${cfg.targetGoals} goals`
+        : `Needed ${cfg.targetGoals} Goals`;
     finalGoals.textContent = `${goals} / ${TOTAL_KICKS}`;
     finalScore.textContent = score.toLocaleString();
     finalBest.textContent = bestScore.toLocaleString();
@@ -530,6 +544,14 @@
       state === 'HOWTO' ||
       state === 'GAMEOVER'
     ) {
+      return;
+    }
+
+    const previousTimeSecond = Math.ceil(timeRemaining);
+    timeRemaining = Math.max(0, timeRemaining - dt);
+    if (Math.ceil(timeRemaining) !== previousTimeSecond) updateHUD();
+    if (timeRemaining === 0) {
+      finishMatch(true);
       return;
     }
 

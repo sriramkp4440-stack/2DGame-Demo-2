@@ -1,6 +1,6 @@
 # Penalty Puzzle — Sports G0202 Core
 
-A responsive, cross-device HTML5, CSS3, and JavaScript penalty shootout game (**Sports G0202 Core**, **Medium** difficulty) with a medium-speed loading screen, main menu, and responsive controls for desktop, tablet, and mobile.
+A responsive, cross-device HTML5, CSS3, and JavaScript penalty shootout game (**Sports G0202 Core**) with progressive difficulty across 10 levels, a medium-speed loading screen, and responsive controls for desktop, tablet, and mobile.
 
 ## Controls (All Devices)
 - **Choose Shot Direction**:
@@ -9,11 +9,12 @@ A responsive, cross-device HTML5, CSS3, and JavaScript penalty shootout game (**
 - **Choose Shot Power & Shoot**:
   - Hold **HOLD TO SHOOT** (or `Space` on desktop) to charge the power meter, then release in the green optimal zone to strike.
   - Press `Enter`, `P`, or `Escape`, or use the HUD pause button to pause/resume. Use the HUD **Exit Match** button or the exit option in the pause menu to return to the main menu.
+  - Each level has a 3-minute timer that pauses with the match.
   - Over-powering (`> 86%`) risks lifting the ball over the crossbar.
 
 ## Features
 - **Medium-Speed Loading Screen & Main Menu**: Smooth loading progress into the **Penalty Puzzle** menu (`Play Match`, `How to Play`, `Sound` toggle, and `Best Score`).
-- **Medium-Difficulty Goalkeeper AI**: Realistic reaction delay, side-reading probability, and dive physics that reward well-placed corner shots with controlled power.
+- **Progressive Goalkeeper AI**: Slightly tougher keeper reaction, shot reading, reach, and dive speed across all 10 levels.
 - **Cross-Device Responsive Design**: HiDPI Canvas scaling, `100dvh` layout, safe-area insets, and touch/mouse/keyboard support.
 - **Procedural Sports Audio (`js/lib/audio.js`)**: Referee whistle, kick thud, goalpost clang, keeper save, and goal fanfare via Web Audio API.
 - **PWA-Ready**: Includes `manifest.webmanifest`.

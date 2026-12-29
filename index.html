@@ -21,7 +21,7 @@
     <!-- Medium-Speed Loading Screen -->
     <section id="screen-loading" class="overlay" aria-live="polite">
       <div class="card loader-card">
-        <p class="badge">SPORTS • G0202 CORE • MEDIUM</p>
+        <p class="badge">SPORTS • G0202 CORE • PROGRESSIVE</p>
         <div class="loader-ball" aria-hidden="true">⚽</div>
         <h1>Penalty Puzzle</h1>
         <p id="loader-status" class="subtitle">Loading pitch &amp; stadium...</p>
@@ -51,6 +51,10 @@
           <span class="hud-label">SCORE</span>
           <span id="hud-score" class="hud-value">0</span>
         </div>
+      </div>
+      <div id="hud-timer" class="hud-pill hud-timer" role="timer" aria-label="Time remaining">
+        <span class="hud-label">TIME</span>
+        <span id="hud-time" class="hud-value">03:00</span>
       </div>
 
       <div class="hud-group">
@@ -86,7 +90,7 @@
     <!-- Main Menu Overlay -->
     <section id="screen-start" class="overlay hidden">
       <div class="card">
-        <p class="badge">SPORTS • G0202 CORE • MEDIUM</p>
+        <p class="badge">SPORTS • G0202 CORE • PROGRESSIVE</p>
         <h1>Penalty Puzzle</h1>
         <p class="subtitle">Choose shot direction and power to outsmart a sharp goalkeeper.</p>
 
@@ -107,7 +111,7 @@
       <div class="card levels-card">
         <p class="badge">10 LEVELS • GRADUAL DIFFICULTY</p>
         <h2>Select Level</h2>
-        <p class="subtitle">Score enough goals in 5 kicks to unlock the next challenge.</p>
+        <p class="subtitle">Score enough goals in 5 kicks to unlock the next challenge. Each level has a 3-minute limit.</p>
         <div id="level-grid" class="level-grid" role="list"></div>
         <button id="btn-levels-back" class="secondary-btn" type="button">Back to Menu</button>
       </div>
@@ -128,7 +132,7 @@
             <span>Hold <b>HOLD TO SHOOT</b> or <b>Space</b>, then release in the green zone. Press <b>Enter</b> to pause.</span>
           </div>
         </div>
-        <p class="subtitle">Tip: Avoid over-powering above 86% or the ball may sail over the crossbar.</p>
+        <p class="subtitle">Each level has a 3-minute timer that pauses with the match. Avoid over-powering above 86% or the ball may sail over the crossbar.</p>
         <button id="btn-howto-back" class="primary-btn" type="button">Back to Menu</button>
       </div>
     </section>

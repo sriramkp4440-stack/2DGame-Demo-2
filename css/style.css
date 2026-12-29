@@ -82,6 +82,18 @@ body {
   font-size: 0.85rem;
 }
 
+.hud-timer {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.hud-timer.urgent {
+  border-color: rgba(244, 63, 94, 0.65);
+  color: #fda4af;
+}
+
 .hud-label {
   color: var(--muted);
   font-weight: 700;
