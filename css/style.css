@@ -396,6 +396,79 @@ h2 {
   }
 }
 
+/* Level Select Grid */
+.levels-card {
+  width: min(100%, 520px);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.level-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.level-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.level-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.level-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.level-btn.cleared {
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+.level-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.level-name {
+  font-size: 0.78rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.level-req {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+@media (min-width: 480px) {
+  .level-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
 @media (max-width: 520px) {
   .controls-grid {
     grid-template-columns: 1fr;

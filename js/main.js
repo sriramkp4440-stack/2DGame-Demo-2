@@ -12,6 +12,7 @@
 
   // DOM Elements
   const hud = document.getElementById('hud');
+  const hudLevel = document.getElementById('hud-level');
   const hudKick = document.getElementById('hud-kick');
   const hudGoals = document.getElementById('hud-goals');
   const hudScore = document.getElementById('hud-score');
@@ -35,16 +36,22 @@
   const finalBest = document.getElementById('final-best');
 
   const btnStart = document.getElementById('btn-start');
+  const btnLevels = document.getElementById('btn-levels');
+  const btnLevelsBack = document.getElementById('btn-levels-back');
   const btnHowto = document.getElementById('btn-howto');
   const btnHowtoBack = document.getElementById('btn-howto-back');
   const btnMenuSound = document.getElementById('btn-menu-sound');
   const btnResume = document.getElementById('btn-resume');
   const btnRestartPause = document.getElementById('btn-restart-pause');
   const btnPauseMenu = document.getElementById('btn-pause-menu');
+  const btnNextLevel = document.getElementById('btn-next-level');
   const btnRestart = document.getElementById('btn-restart');
+  const btnGameoverLevels = document.getElementById('btn-gameover-levels');
   const btnGameoverMenu = document.getElementById('btn-gameover-menu');
 
   const screenLoading = document.getElementById('screen-loading');
+  const screenLevels = document.getElementById('screen-levels');
+  const levelGrid = document.getElementById('level-grid');
   const screenHowto = document.getElementById('screen-howto');
   const loaderFill = document.getElementById('loader-fill');
   const loaderPct = document.getElementById('loader-pct');
@@ -58,10 +65,26 @@
   let height = window.innerHeight;
   const effects = new EffectsManager(width, height);
 
+  // 10-Level Gradual Difficulty Progression
+  const LEVELS = [
+    { level: 1, name: 'Warmup', targetGoals: 2, reaction: 0.26, readChance: 0.40, diveSpeed: 2.4, reach: 0.20 },
+    { level: 2, name: 'Rookie', targetGoals: 2, reaction: 0.24, readChance: 0.45, diveSpeed: 2.6, reach: 0.21 },
+    { level: 3, name: 'Amateur', targetGoals: 3, reaction: 0.22, readChance: 0.50, diveSpeed: 2.8, reach: 0.22 },
+    { level: 4, name: 'Club', targetGoals: 3, reaction: 0.20, readChance: 0.54, diveSpeed: 3.0, reach: 0.23 },
+    { level: 5, name: 'Semi-Pro', targetGoals: 3, reaction: 0.18, readChance: 0.58, diveSpeed: 3.2, reach: 0.24 },
+    { level: 6, name: 'Pro', targetGoals: 3, reaction: 0.16, readChance: 0.62, diveSpeed: 3.5, reach: 0.25 },
+    { level: 7, name: 'National', targetGoals: 4, reaction: 0.14, readChance: 0.66, diveSpeed: 3.8, reach: 0.26 },
+    { level: 8, name: 'Continental', targetGoals: 4, reaction: 0.12, readChance: 0.70, diveSpeed: 4.1, reach: 0.27 },
+    { level: 9, name: 'World Class', targetGoals: 4, reaction: 0.10, readChance: 0.74, diveSpeed: 4.4, reach: 0.28 },
+    { level: 10, name: 'Legend', targetGoals: 4, reaction: 0.09, readChance: 0.78, diveSpeed: 4.7, reach: 0.29 },
+  ];
+
   // Match State
   const TOTAL_KICKS = 5;
-  let state = 'LOADING'; // LOADING | START | HOWTO | AIMING | CHARGING | FLYING | RESULT | PAUSED | GAMEOVER
+  let state = 'LOADING'; // LOADING | START | LEVELS | HOWTO | AIMING | CHARGING | FLYING | RESULT | PAUSED | GAMEOVER
   let loadProgress = 0;
+  let unlockedLevel = Math.max(1, Math.min(10, Number(localStorage.getItem('penalty_unlocked') || 1)));
+  let currentLevel = unlockedLevel;
   let kickIndex = 1;
   let goals = 0;
   let score = 0;
@@ -141,11 +164,40 @@
     }
   }
 
+  function getLevelConfig() {
+    return LEVELS[currentLevel - 1] || LEVELS[0];
+  }
+
   function updateHUD() {
+    const cfg = getLevelConfig();
+    hudLevel.textContent = `${cfg.level}`;
     hudKick.textContent = `${Math.min(kickIndex, TOTAL_KICKS)} / ${TOTAL_KICKS}`;
-    hudGoals.textContent = goals;
+    hudGoals.textContent = `${goals} / ${cfg.targetGoals}`;
     hudScore.textContent = score.toLocaleString();
     startBest.textContent = bestScore.toLocaleString();
+    btnStart.textContent = `Play Level ${unlockedLevel}`;
+  }
+
+  function renderLevelGrid() {
+    levelGrid.innerHTML = '';
+    for (const cfg of LEVELS) {
+      const unlocked = cfg.level <= unlockedLevel;
+      const cleared = cfg.level < unlockedLevel;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `level-btn${cleared ? ' cleared' : ''}`;
+      btn.disabled = !unlocked;
+      btn.innerHTML = `
+        <span class="level-top">
+          <span>LVL ${cfg.level}</span>
+          <span>${unlocked ? (cleared ? '★' : '▶') : '🔒'}</span>
+        </span>
+        <span class="level-name">${cfg.name}</span>
+        <span class="level-req">Goal: ${cfg.targetGoals}/5</span>
+      `;
+      btn.addEventListener('click', () => startMatch(cfg.level));
+      levelGrid.appendChild(btn);
+    }
   }
 
   function updatePowerUI() {
@@ -158,10 +210,16 @@
     state = nextState;
     screenLoading.classList.toggle('hidden', state !== 'LOADING');
     screenStart.classList.toggle('hidden', state !== 'START');
+    screenLevels.classList.toggle('hidden', state !== 'LEVELS');
     screenHowto.classList.toggle('hidden', state !== 'HOWTO');
     screenPause.classList.toggle('hidden', state !== 'PAUSED');
     screenGameOver.classList.toggle('hidden', state !== 'GAMEOVER');
-    const inMatch = state !== 'LOADING' && state !== 'START' && state !== 'HOWTO' && state !== 'GAMEOVER';
+    const inMatch =
+      state !== 'LOADING' &&
+      state !== 'START' &&
+      state !== 'LEVELS' &&
+      state !== 'HOWTO' &&
+      state !== 'GAMEOVER';
     hud.classList.toggle('hidden', !inMatch);
     shootBar.classList.toggle('hidden', !inMatch);
     btnShoot.disabled = !(state === 'AIMING' || state === 'CHARGING');
@@ -194,8 +252,9 @@
     sound.whistle();
   }
 
-  function startMatch() {
+  function startMatch(levelNum) {
     sound.unlock();
+    currentLevel = Math.max(1, Math.min(10, Number(levelNum) || unlockedLevel));
     kickIndex = 1;
     goals = 0;
     score = 0;
@@ -214,17 +273,31 @@
   let stateBeforePause = 'AIMING';
 
   function finishMatch() {
+    const cfg = getLevelConfig();
     if (score > bestScore) {
       bestScore = score;
       localStorage.setItem('penalty_best', String(bestScore));
     }
-    const won = goals >= 3;
-    resultBadge.textContent = won ? 'VICTORY' : 'FULL TIME';
-    resultBadge.className = won ? 'badge' : 'badge danger';
-    resultTitle.textContent = won ? 'Clinical Finishing!' : 'Keeper Held Strong';
+    const passed = goals >= cfg.targetGoals;
+    if (passed && currentLevel >= unlockedLevel && currentLevel < LEVELS.length) {
+      unlockedLevel = currentLevel + 1;
+      localStorage.setItem('penalty_unlocked', String(unlockedLevel));
+    }
+    updateHUD();
+
+    resultBadge.textContent = passed ? `LEVEL ${cfg.level} CLEARED` : `LEVEL ${cfg.level} FAILED`;
+    resultBadge.className = passed ? 'badge' : 'badge danger';
+    resultTitle.textContent = passed
+      ? currentLevel === LEVELS.length
+        ? 'Champion! All 10 Levels Cleared!'
+        : `${cfg.name} Complete!`
+      : `Needed ${cfg.targetGoals} Goals`;
     finalGoals.textContent = `${goals} / ${TOTAL_KICKS}`;
     finalScore.textContent = score.toLocaleString();
     finalBest.textContent = bestScore.toLocaleString();
+
+    btnNextLevel.classList.toggle('hidden', !(passed && currentLevel < LEVELS.length));
+    btnRestart.textContent = passed ? 'Replay Level' : 'Retry Level';
     setOverlayState('GAMEOVER');
   }
 
@@ -273,10 +346,11 @@
     ball.resolved = false;
     ball.rebound = false;
 
-    // Medium-Difficulty Keeper AI:
-    // Reaction delay 0.15s - 0.23s; 58% chance to read the correct side
-    keeper.reactionTimer = 0.15 + (1 - shotPower) * 0.06;
-    const readsCorrectly = Math.random() < 0.58;
+    // Level-scaled Keeper AI (Levels 1-10)
+    const cfg = getLevelConfig();
+    keeper.reach = cfg.reach;
+    keeper.reactionTimer = cfg.reaction + (1 - shotPower) * 0.05;
+    const readsCorrectly = Math.random() < cfg.readChance;
     if (readsCorrectly) {
       keeper.targetNx = Math.max(-0.82, Math.min(0.82, finalNx * 0.92));
       keeper.targetNy = Math.max(0.22, Math.min(0.85, finalNy));
@@ -367,7 +441,13 @@
     if (netRipple > 0) netRipple = Math.max(0, netRipple - dt * 1.8);
 
     if (input.consumePausePressed()) {
-      if (state !== 'LOADING' && state !== 'START' && state !== 'HOWTO' && state !== 'GAMEOVER') {
+      if (
+        state !== 'LOADING' &&
+        state !== 'START' &&
+        state !== 'LEVELS' &&
+        state !== 'HOWTO' &&
+        state !== 'GAMEOVER'
+      ) {
         togglePause();
       }
     }
@@ -393,7 +473,7 @@
       return;
     }
 
-    if (state === 'PAUSED' || state === 'START' || state === 'HOWTO' || state === 'GAMEOVER') return;
+    if (state === 'PAUSED' || state === 'START' || state === 'LEVELS' || state === 'HOWTO' || state === 'GAMEOVER') return;
 
     // Keyboard aiming
     if (state === 'AIMING') {
@@ -442,7 +522,7 @@
         keeper.reactionTimer -= dt;
       } else {
         keeper.diving = true;
-        const diveSpeed = 3.2; // Medium difficulty dive speed
+        const diveSpeed = getLevelConfig().diveSpeed;
         keeper.nx += (keeper.targetNx - keeper.nx) * Math.min(1, diveSpeed * dt);
         keeper.ny += (keeper.targetNy - keeper.ny) * Math.min(1, diveSpeed * dt);
       }
@@ -693,7 +773,12 @@
 
   // Event Wiring
   window.addEventListener('resize', resizeCanvas);
-  btnStart.addEventListener('click', startMatch);
+  btnStart.addEventListener('click', () => startMatch(unlockedLevel));
+  btnLevels.addEventListener('click', () => {
+    renderLevelGrid();
+    setOverlayState('LEVELS');
+  });
+  btnLevelsBack.addEventListener('click', () => setOverlayState('START'));
   btnHowto.addEventListener('click', () => setOverlayState('HOWTO'));
   btnHowtoBack.addEventListener('click', () => setOverlayState('START'));
   btnMenuSound.addEventListener('click', () => {
@@ -701,9 +786,14 @@
     sound.toggleMute();
     updateMuteIcon();
   });
-  btnRestart.addEventListener('click', startMatch);
-  btnRestartPause.addEventListener('click', startMatch);
+  btnNextLevel.addEventListener('click', () => startMatch(currentLevel + 1));
+  btnRestart.addEventListener('click', () => startMatch(currentLevel));
+  btnRestartPause.addEventListener('click', () => startMatch(currentLevel));
   btnPauseMenu.addEventListener('click', () => setOverlayState('START'));
+  btnGameoverLevels.addEventListener('click', () => {
+    renderLevelGrid();
+    setOverlayState('LEVELS');
+  });
   btnGameoverMenu.addEventListener('click', () => setOverlayState('START'));
   btnResume.addEventListener('click', togglePause);
   btnPause.addEventListener('click', togglePause);

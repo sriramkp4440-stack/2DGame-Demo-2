@@ -36,12 +36,16 @@
     <header id="hud" class="hud hidden" aria-live="polite">
       <div class="hud-group">
         <div class="hud-pill">
+          <span class="hud-label">LVL</span>
+          <span id="hud-level" class="hud-value">1</span>
+        </div>
+        <div class="hud-pill">
           <span class="hud-label">KICK</span>
           <span id="hud-kick" class="hud-value">1 / 5</span>
         </div>
         <div class="hud-pill">
           <span class="hud-label">GOALS</span>
-          <span id="hud-goals" class="hud-value">0</span>
+          <span id="hud-goals" class="hud-value">0 / 2</span>
         </div>
         <div class="hud-pill">
           <span class="hud-label">SCORE</span>
@@ -87,9 +91,21 @@
 
         <nav class="menu-stack" aria-label="Main Menu">
           <button id="btn-start" class="primary-btn" type="button">Play Match</button>
+          <button id="btn-levels" class="secondary-btn" type="button">Select Level (1–10)</button>
           <button id="btn-howto" class="secondary-btn" type="button">How to Play</button>
           <button id="btn-menu-sound" class="secondary-btn" type="button">Sound: ON</button>
         </nav>
+      </div>
+    </section>
+
+    <!-- Level Select Overlay -->
+    <section id="screen-levels" class="overlay hidden">
+      <div class="card levels-card">
+        <p class="badge">10 LEVELS • GRADUAL DIFFICULTY</p>
+        <h2>Select Level</h2>
+        <p class="subtitle">Score enough goals in 5 kicks to unlock the next challenge.</p>
+        <div id="level-grid" class="level-grid" role="list"></div>
+        <button id="btn-levels-back" class="secondary-btn" type="button">Back to Menu</button>
       </div>
     </section>
 
@@ -146,7 +162,9 @@
           </div>
         </div>
         <div class="btn-stack">
-          <button id="btn-restart" class="primary-btn" type="button">Play Again</button>
+          <button id="btn-next-level" class="primary-btn hidden" type="button">Next Level</button>
+          <button id="btn-restart" class="primary-btn" type="button">Retry Level</button>
+          <button id="btn-gameover-levels" class="secondary-btn" type="button">Select Level</button>
           <button id="btn-gameover-menu" class="secondary-btn" type="button">Main Menu</button>
         </div>
       </div>
