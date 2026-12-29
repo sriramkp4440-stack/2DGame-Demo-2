@@ -71,6 +71,37 @@
       this._playTone({ type: 'triangle', startFreq: 440, endFreq: 554, duration: 0.14, gain: 0.14 });
       this._playTone({ type: 'triangle', startFreq: 554, endFreq: 659, duration: 0.14, gain: 0.14, delay: 0.1 });
       this._playTone({ type: 'triangle', startFreq: 659, endFreq: 880, duration: 0.26, gain: 0.16, delay: 0.2 });
+      this._crowdRoar(0.65);
+    }
+
+    _crowdRoar(duration = 0.6) {
+      if (this.muted || !this.ctx) return;
+      const sampleRate = this.ctx.sampleRate;
+      const length = Math.floor(sampleRate * duration);
+      const buffer = this.ctx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.6;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 900;
+      filter.Q.value = 0.9;
+
+      const amp = this.ctx.createGain();
+      const now = this.ctx.currentTime;
+      amp.gain.setValueAtTime(0.01, now);
+      amp.gain.linearRampToValueAtTime(0.11, now + 0.12);
+      amp.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      src.connect(filter);
+      filter.connect(amp);
+      amp.connect(this.ctx.destination);
+      src.start(now);
+      src.stop(now + duration);
     }
 
     save() {
