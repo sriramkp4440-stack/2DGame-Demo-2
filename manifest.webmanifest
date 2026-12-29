@@ -1,6 +1,6 @@
 {
-  "name": "Penalty Pro — Sports G0202",
-  "short_name": "Penalty Pro",
+  "name": "Penalty Puzzle — Sports G0202",
+  "short_name": "Penalty Puzzle",
   "description": "Cross-device HTML5 penalty shootout game: choose shot direction and power to beat a good keeper.",
   "start_url": "./index.html",
   "display": "fullscreen",

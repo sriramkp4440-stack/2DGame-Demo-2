@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#064e3b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Penalty Pro — Sports G0202 Core</title>
+  <title>Penalty Puzzle — Sports G0202 Core</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="css/style.css" />
   <script defer src="js/lib/input.js"></script>
@@ -16,7 +16,21 @@
 </head>
 <body>
   <div id="game-shell">
-    <canvas id="game-canvas" aria-label="Penalty Pro soccer shootout canvas"></canvas>
+    <canvas id="game-canvas" aria-label="Penalty Puzzle soccer shootout canvas"></canvas>
+
+    <!-- Medium-Speed Loading Screen -->
+    <section id="screen-loading" class="overlay" aria-live="polite">
+      <div class="card loader-card">
+        <p class="badge">SPORTS • G0202 CORE • MEDIUM</p>
+        <div class="loader-ball" aria-hidden="true">⚽</div>
+        <h1>Penalty Puzzle</h1>
+        <p id="loader-status" class="subtitle">Loading pitch &amp; stadium...</p>
+        <div class="loader-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="loader-fill" class="loader-fill"></div>
+        </div>
+        <p id="loader-pct" class="loader-pct">0%</p>
+      </div>
+    </section>
 
     <!-- Top HUD -->
     <header id="hud" class="hud hidden" aria-live="polite">
@@ -62,26 +76,40 @@
       </button>
     </div>
 
-    <!-- Start Overlay -->
-    <section id="screen-start" class="overlay">
+    <!-- Main Menu Overlay -->
+    <section id="screen-start" class="overlay hidden">
       <div class="card">
         <p class="badge">SPORTS • G0202 CORE • MEDIUM</p>
-        <h1>Penalty Pro</h1>
-        <p class="subtitle">Choose your shot direction and power to beat a sharp, medium-difficulty goalkeeper.</p>
+        <h1>Penalty Puzzle</h1>
+        <p class="subtitle">Choose shot direction and power to outsmart a sharp goalkeeper.</p>
 
+        <p class="best-score">Best Score: <span id="start-best">0</span></p>
+
+        <nav class="menu-stack" aria-label="Main Menu">
+          <button id="btn-start" class="primary-btn" type="button">Play Match</button>
+          <button id="btn-howto" class="secondary-btn" type="button">How to Play</button>
+          <button id="btn-menu-sound" class="secondary-btn" type="button">Sound: ON</button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- How to Play Overlay -->
+    <section id="screen-howto" class="overlay hidden">
+      <div class="card">
+        <p class="badge">CONTROLS • ALL DEVICES</p>
+        <h2>How to Play</h2>
         <div class="controls-grid">
           <div class="control-item">
             <strong>1. Aim Direction</strong>
-            <span>Tap/drag the goalmouth (or use Arrows / WASD)</span>
+            <span>Tap or drag on the goalmouth (or use Arrows / WASD) to place your target.</span>
           </div>
           <div class="control-item">
-            <strong>2. Set Power &amp; Shoot</strong>
-            <span>Hold <b>SHOOT</b> or <b>Space</b>, release in the green zone!</span>
+            <strong>2. Power &amp; Shoot</strong>
+            <span>Hold <b>HOLD TO SHOOT</b> or <b>Space</b>, then release in the green zone!</span>
           </div>
         </div>
-
-        <p class="best-score">Best Score: <span id="start-best">0</span></p>
-        <button id="btn-start" class="primary-btn" type="button">Kick Off</button>
+        <p class="subtitle">Tip: Avoid over-powering above 86% or the ball may sail over the crossbar.</p>
+        <button id="btn-howto-back" class="primary-btn" type="button">Back to Menu</button>
       </div>
     </section>
 
@@ -93,6 +121,7 @@
         <div class="btn-stack">
           <button id="btn-resume" class="primary-btn" type="button">Resume</button>
           <button id="btn-restart-pause" class="secondary-btn" type="button">Restart Match</button>
+          <button id="btn-pause-menu" class="secondary-btn" type="button">Main Menu</button>
         </div>
       </div>
     </section>
@@ -116,7 +145,10 @@
             <strong id="final-best" class="stat-val">0</strong>
           </div>
         </div>
-        <button id="btn-restart" class="primary-btn" type="button">Play Again</button>
+        <div class="btn-stack">
+          <button id="btn-restart" class="primary-btn" type="button">Play Again</button>
+          <button id="btn-gameover-menu" class="secondary-btn" type="button">Main Menu</button>
+        </div>
       </div>
     </section>
   </div>

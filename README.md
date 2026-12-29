@@ -1,6 +1,6 @@
-# Penalty Pro — Sports G0202 Core
+# Penalty Puzzle — Sports G0202 Core
 
-A responsive, cross-device HTML5, CSS3, and JavaScript penalty shootout game (**Sports G0202 Core**, **Medium** difficulty) where you choose shot direction and power to beat a sharp goalkeeper.
+A responsive, cross-device HTML5, CSS3, and JavaScript penalty shootout game (**Sports G0202 Core**, **Medium** difficulty) with a medium-speed loading screen, main menu, and responsive controls for desktop, tablet, and mobile.
 
 ## Controls (All Devices)
 - **Choose Shot Direction**:
@@ -11,10 +11,11 @@ A responsive, cross-device HTML5, CSS3, and JavaScript penalty shootout game (**
   - Over-powering (`> 86%`) risks lifting the ball over the crossbar.
 
 ## Features
+- **Medium-Speed Loading Screen & Main Menu**: Smooth loading progress into the **Penalty Puzzle** menu (`Play Match`, `How to Play`, `Sound` toggle, and `Best Score`).
 - **Medium-Difficulty Goalkeeper AI**: Realistic reaction delay, side-reading probability, and dive physics that reward well-placed corner shots with controlled power.
 - **Cross-Device Responsive Design**: HiDPI Canvas scaling, `100dvh` layout, safe-area insets, and touch/mouse/keyboard support.
 - **Procedural Sports Audio (`js/lib/audio.js`)**: Referee whistle, kick thud, goalpost clang, keeper save, and goal fanfare via Web Audio API.
 - **PWA-Ready**: Includes `manifest.webmanifest`.
 
 ## Running Locally
-Open `index.html` directly in any modern browser or serve with a static HTTP server.
+Open `index.html` directly in any modern browser or serve the folder with any static HTTP server.

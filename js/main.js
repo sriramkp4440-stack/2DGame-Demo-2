@@ -35,9 +35,21 @@
   const finalBest = document.getElementById('final-best');
 
   const btnStart = document.getElementById('btn-start');
+  const btnHowto = document.getElementById('btn-howto');
+  const btnHowtoBack = document.getElementById('btn-howto-back');
+  const btnMenuSound = document.getElementById('btn-menu-sound');
   const btnResume = document.getElementById('btn-resume');
   const btnRestartPause = document.getElementById('btn-restart-pause');
+  const btnPauseMenu = document.getElementById('btn-pause-menu');
   const btnRestart = document.getElementById('btn-restart');
+  const btnGameoverMenu = document.getElementById('btn-gameover-menu');
+
+  const screenLoading = document.getElementById('screen-loading');
+  const screenHowto = document.getElementById('screen-howto');
+  const loaderFill = document.getElementById('loader-fill');
+  const loaderPct = document.getElementById('loader-pct');
+  const loaderStatus = document.getElementById('loader-status');
+  const loaderTrack = screenLoading.querySelector('.loader-track');
 
   const input = new InputManager(canvas);
   const sound = new SoundEngine();
@@ -48,7 +60,8 @@
 
   // Match State
   const TOTAL_KICKS = 5;
-  let state = 'START'; // START | AIMING | CHARGING | FLYING | RESULT | PAUSED | GAMEOVER
+  let state = 'LOADING'; // LOADING | START | HOWTO | AIMING | CHARGING | FLYING | RESULT | PAUSED | GAMEOVER
+  let loadProgress = 0;
   let kickIndex = 1;
   let goals = 0;
   let score = 0;
@@ -123,6 +136,9 @@
 
   function updateMuteIcon() {
     btnMute.textContent = sound.muted ? '🔇' : '🔊';
+    if (btnMenuSound) {
+      btnMenuSound.textContent = sound.muted ? 'Sound: OFF' : 'Sound: ON';
+    }
   }
 
   function updateHUD() {
@@ -140,10 +156,12 @@
 
   function setOverlayState(nextState) {
     state = nextState;
+    screenLoading.classList.toggle('hidden', state !== 'LOADING');
     screenStart.classList.toggle('hidden', state !== 'START');
+    screenHowto.classList.toggle('hidden', state !== 'HOWTO');
     screenPause.classList.toggle('hidden', state !== 'PAUSED');
     screenGameOver.classList.toggle('hidden', state !== 'GAMEOVER');
-    const inMatch = state !== 'START' && state !== 'GAMEOVER';
+    const inMatch = state !== 'LOADING' && state !== 'START' && state !== 'HOWTO' && state !== 'GAMEOVER';
     hud.classList.toggle('hidden', !inMatch);
     shootBar.classList.toggle('hidden', !inMatch);
     btnShoot.disabled = !(state === 'AIMING' || state === 'CHARGING');
@@ -349,10 +367,33 @@
     if (netRipple > 0) netRipple = Math.max(0, netRipple - dt * 1.8);
 
     if (input.consumePausePressed()) {
-      if (state !== 'START' && state !== 'GAMEOVER') togglePause();
+      if (state !== 'LOADING' && state !== 'START' && state !== 'HOWTO' && state !== 'GAMEOVER') {
+        togglePause();
+      }
     }
 
-    if (state === 'PAUSED' || state === 'START' || state === 'GAMEOVER') return;
+    // Medium-speed loading (~2.0s)
+    if (state === 'LOADING') {
+      loadProgress = Math.min(100, loadProgress + dt * 50);
+      const pct = Math.round(loadProgress);
+      loaderFill.style.width = `${pct}%`;
+      loaderPct.textContent = `${pct}%`;
+      loaderTrack.setAttribute('aria-valuenow', String(pct));
+
+      if (pct < 35) {
+        loaderStatus.textContent = 'Preparing pitch & stadium...';
+      } else if (pct < 75) {
+        loaderStatus.textContent = 'Warming up goalkeeper...';
+      } else if (pct < 100) {
+        loaderStatus.textContent = 'Setting penalty spot...';
+      } else {
+        loaderStatus.textContent = 'Ready!';
+        setOverlayState('START');
+      }
+      return;
+    }
+
+    if (state === 'PAUSED' || state === 'START' || state === 'HOWTO' || state === 'GAMEOVER') return;
 
     // Keyboard aiming
     if (state === 'AIMING') {
@@ -653,8 +694,17 @@
   // Event Wiring
   window.addEventListener('resize', resizeCanvas);
   btnStart.addEventListener('click', startMatch);
+  btnHowto.addEventListener('click', () => setOverlayState('HOWTO'));
+  btnHowtoBack.addEventListener('click', () => setOverlayState('START'));
+  btnMenuSound.addEventListener('click', () => {
+    sound.unlock();
+    sound.toggleMute();
+    updateMuteIcon();
+  });
   btnRestart.addEventListener('click', startMatch);
   btnRestartPause.addEventListener('click', startMatch);
+  btnPauseMenu.addEventListener('click', () => setOverlayState('START'));
+  btnGameoverMenu.addEventListener('click', () => setOverlayState('START'));
   btnResume.addEventListener('click', togglePause);
   btnPause.addEventListener('click', togglePause);
 
@@ -685,7 +735,7 @@
   resizeCanvas();
   updateMuteIcon();
   updateHUD();
-  setOverlayState('START');
+  setOverlayState('LOADING');
   lastTime = performance.now();
   requestAnimationFrame(loop);
 })(window);
