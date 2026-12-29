@@ -18,6 +18,7 @@
   const hudScore = document.getElementById('hud-score');
   const btnMute = document.getElementById('btn-mute');
   const btnPause = document.getElementById('btn-pause');
+  const btnExit = document.getElementById('btn-exit');
 
   const shootBar = document.getElementById('shoot-bar');
   const powerFill = document.getElementById('power-fill');
@@ -273,6 +274,12 @@
     }
   }
   let stateBeforePause = 'AIMING';
+
+  function exitMatch() {
+    buttonCharging = false;
+    btnShoot.classList.remove('charging');
+    setOverlayState('START');
+  }
 
   function finishMatch() {
     const cfg = getLevelConfig();
@@ -1015,14 +1022,15 @@
   btnNextLevel.addEventListener('click', () => startMatch(currentLevel + 1));
   btnRestart.addEventListener('click', () => startMatch(currentLevel));
   btnRestartPause.addEventListener('click', () => startMatch(currentLevel));
-  btnPauseMenu.addEventListener('click', () => setOverlayState('START'));
+  btnPauseMenu.addEventListener('click', exitMatch);
   btnGameoverLevels.addEventListener('click', () => {
     renderLevelGrid();
     setOverlayState('LEVELS');
   });
-  btnGameoverMenu.addEventListener('click', () => setOverlayState('START'));
+  btnGameoverMenu.addEventListener('click', exitMatch);
   btnResume.addEventListener('click', togglePause);
   btnPause.addEventListener('click', togglePause);
+  btnExit.addEventListener('click', exitMatch);
 
   btnMute.addEventListener('click', () => {
     sound.unlock();

@@ -30,10 +30,13 @@
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key)) {
           e.preventDefault();
         }
-        if (e.code === 'KeyP' || e.code === 'Escape') {
+        const isInteractiveTarget = e.target instanceof Element &&
+          e.target.closest('button, a, input, select, textarea, [contenteditable="true"]');
+        if (e.code === 'KeyP' || e.code === 'Escape' || (e.code === 'Enter' && !isInteractiveTarget)) {
           if (!this.keys.has(e.code)) this.pausePressed = true;
+          if (e.code === 'Enter') e.preventDefault();
         }
-        if (e.code === 'Space' || e.code === 'Enter') {
+        if (e.code === 'Space') {
           this.chargePressed = true;
         }
         this.keys.add(e.code);
@@ -41,7 +44,7 @@
 
       window.addEventListener('keyup', (e) => {
         this.keys.delete(e.code);
-        if (e.code === 'Space' || e.code === 'Enter') {
+        if (e.code === 'Space') {
           this.chargePressed = false;
         }
       });
