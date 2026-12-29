@@ -700,15 +700,33 @@
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, goalY + goalH);
 
-    // Stadium floodlights glow
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    // Stadium floodlights glow + beams
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
     ctx.beginPath();
-    ctx.arc(width * 0.18, 28, 70, 0, Math.PI * 2);
-    ctx.arc(width * 0.82, 28, 70, 0, Math.PI * 2);
+    ctx.arc(width * 0.18, 28, 72, 0, Math.PI * 2);
+    ctx.arc(width * 0.82, 28, 72, 0, Math.PI * 2);
     ctx.fill();
 
-    // Turf with mowed grass stripes
+    // Animated crowd silhouettes & ad-boards behind goal
     const turfTop = goalY + goalH - 6;
+    const nowSec = performance.now() * 0.0025;
+    const crowdStep = 18;
+    for (let cx = 10; cx < width; cx += crowdStep) {
+      const bounce = Math.sin(nowSec + cx * 0.09) * (netRipple > 0 ? 5 : 1.5);
+      ctx.fillStyle = (cx / crowdStep) % 3 === 0 ? 'rgba(56, 189, 248, 0.22)' : 'rgba(148, 163, 184, 0.18)';
+      ctx.beginPath();
+      ctx.arc(cx, turfTop - 22 + bounce, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(cx - 5, turfTop - 16 + bounce, 10, 10);
+    }
+
+    // Stadium perimeter ad-boards
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, turfTop - 10, width, 10);
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.45)';
+    ctx.fillRect(0, turfTop - 10, width, 2);
+
+    // Turf with mowed grass stripes
     const turfGrad = ctx.createLinearGradient(0, turfTop, 0, height);
     turfGrad.addColorStop(0, '#047857');
     turfGrad.addColorStop(1, '#064e3b');
