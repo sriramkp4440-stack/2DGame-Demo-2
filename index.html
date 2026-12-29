@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Starlight Defender — HTML5 Cross-Device Arcade</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script defer src="js/lib/input.js"></script>
+  <script defer src="js/lib/audio.js"></script>
+  <script defer src="js/lib/effects.js"></script>
+  <script defer src="js/main.js"></script>
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Starlight Defender game canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">WAVE</span>
+          <span id="hud-wave" class="hud-value">1</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill" title="Hull Integrity">
+          <span class="hud-label">HP</span>
+          <span id="hud-lives" class="hud-value">3</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+          🔊
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause Game" title="Pause (P / Esc)">
+          ⏸
+        </button>
+      </div>
+    </header>
+
+    <!-- Start Overlay -->
+    <section id="screen-start" class="overlay">
+      <div class="card">
+        <p class="badge">HTML5 • ALL DEVICES</p>
+        <h1>Starlight Defender</h1>
+        <p class="subtitle">Dodge incoming asteroids, blast enemy drones, and collect power-ups.</p>
+
+        <div class="controls-grid">
+          <div class="control-item">
+            <strong>Desktop</strong>
+            <span>WASD / Arrows to move<br />Space / Click to fire • Shift to dash</span>
+          </div>
+          <div class="control-item">
+            <strong>Mobile / Tablet</strong>
+            <span>Drag anywhere to steer &amp; auto-fire<br />Tap Dash button to boost</span>
+          </div>
+        </div>
+
+        <p class="best-score">Best Score: <span id="start-best">0</span></p>
+        <button id="btn-start" class="primary-btn" type="button">Launch Mission</button>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="screen-pause" class="overlay hidden">
+      <div class="card">
+        <h2>Mission Paused</h2>
+        <p class="subtitle">Take a breather, pilot.</p>
+        <div class="btn-stack">
+          <button id="btn-resume" class="primary-btn" type="button">Resume</button>
+          <button id="btn-restart-pause" class="secondary-btn" type="button">Restart</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="screen-gameover" class="overlay hidden">
+      <div class="card">
+        <p class="badge danger">HULL BREACHED</p>
+        <h2>Game Over</h2>
+        <div class="stats-row">
+          <div>
+            <span class="stat-label">Score</span>
+            <strong id="final-score" class="stat-val">0</strong>
+          </div>
+          <div>
+            <span class="stat-label">Wave</span>
+            <strong id="final-wave" class="stat-val">1</strong>
+          </div>
+          <div>
+            <span class="stat-label">Best</span>
+            <strong id="final-best" class="stat-val">0</strong>
+          </div>
+        </div>
+        <button id="btn-restart" class="primary-btn" type="button">Play Again</button>
+      </div>
+    </section>
+
+    <!-- Touch Dash Button (shown on touch devices during gameplay) -->
+    <button id="btn-touch-dash" class="touch-dash hidden" type="button" aria-label="Dash">
+      DASH
+    </button>
+  </div>
+</body>
+</html>

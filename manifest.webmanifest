@@ -1,0 +1,10 @@
+{
+  "name": "Starlight Defender",
+  "short_name": "Starlight",
+  "description": "Cross-device HTML5 2D space arcade game",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#070b14",
+  "theme_color": "#070b14"
+}
