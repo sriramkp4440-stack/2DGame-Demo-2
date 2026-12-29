@@ -549,6 +549,29 @@ h2 {
   }
 }
 
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud {
+    top: 8px;
+  }
+
+  .hud-pill {
+    padding: 4px 9px;
+    font-size: 0.74rem;
+  }
+
+  .shoot-bar {
+    bottom: 8px;
+    padding: 8px 12px;
+    max-width: 440px;
+  }
+
+  .card {
+    padding: 16px 18px;
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+}
+
 @media (max-width: 520px) {
   .controls-grid {
     grid-template-columns: 1fr;
