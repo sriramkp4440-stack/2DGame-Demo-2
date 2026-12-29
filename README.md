@@ -10,6 +10,7 @@ A responsive, cross-device HTML5, CSS3, and JavaScript penalty shootout game (**
   - Hold **HOLD TO SHOOT** (or `Space` on desktop) to charge the power meter, then release in the green optimal zone to strike.
   - Press `Enter`, `P`, or `Escape`, or use the HUD pause button to pause/resume. Use the HUD **Exit Match** button or the exit option in the pause menu to return to the main menu.
   - Each level has a 3-minute timer that pauses with the match.
+  - Each level allows 3 pauses and 2 chances. Two failed attempts reset unlocked progress to Level 1.
   - Over-powering (`> 86%`) risks lifting the ball over the crossbar.
 
 ## Features

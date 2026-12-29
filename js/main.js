@@ -48,6 +48,8 @@
   const btnResume = document.getElementById('btn-resume');
   const btnRestartPause = document.getElementById('btn-restart-pause');
   const btnPauseMenu = document.getElementById('btn-pause-menu');
+  const pausesRemaining = document.getElementById('pauses-remaining');
+  const chancesRemaining = document.getElementById('chances-remaining');
   const btnExitToMenu = document.getElementById('btn-exit-to-menu');
   const btnExitGame = document.getElementById('btn-exit-game');
   const btnExitCancel = document.getElementById('btn-exit-cancel');
@@ -92,6 +94,10 @@
   // Match State
   const TOTAL_KICKS = 5;
   const LEVEL_TIME_LIMIT = 3 * 60;
+  const MAX_PAUSES_PER_LEVEL = 3;
+  const MAX_FAILED_ATTEMPTS = 2;
+  const pausesUsedByLevel = Array(LEVELS.length + 1).fill(0);
+  const failedAttemptsByLevel = Array(LEVELS.length + 1).fill(0);
   let state = 'LOADING'; // LOADING | START | LEVELS | HOWTO | AIMING | CHARGING | FLYING | RESULT | PAUSED | GAMEOVER
   let loadProgress = 0;
   let unlockedLevel = Math.max(1, Math.min(10, Number(localStorage.getItem('penalty_unlocked') || 1)));
@@ -222,6 +228,21 @@
     powerPct.textContent = `${pct}%`;
   }
 
+  function updatePauseUI() {
+    const pausesLeft = Math.max(0, MAX_PAUSES_PER_LEVEL - pausesUsedByLevel[currentLevel]);
+    const chancesLeft = Math.max(0, MAX_FAILED_ATTEMPTS - failedAttemptsByLevel[currentLevel]);
+    pausesRemaining.textContent = `Pauses left this level: ${pausesLeft} / ${MAX_PAUSES_PER_LEVEL}`;
+    chancesRemaining.textContent = `Chances left this level: ${chancesLeft} / ${MAX_FAILED_ATTEMPTS}`;
+    btnPause.disabled = pausesLeft === 0 && state !== 'PAUSED';
+    btnPause.title = pausesLeft > 0
+      ? `Pause (${pausesLeft} left this level; Enter / P / Esc)`
+      : 'Pause limit reached for this level';
+    btnPause.setAttribute(
+      'aria-label',
+      pausesLeft > 0 ? `Pause Game, ${pausesLeft} pauses left this level` : 'Pause limit reached for this level'
+    );
+  }
+
   function setOverlayState(nextState) {
     state = nextState;
     screenLoading.classList.toggle('hidden', state !== 'LOADING');
@@ -242,6 +263,7 @@
     hud.classList.toggle('hidden', !inMatch);
     shootBar.classList.toggle('hidden', !inMatch);
     btnShoot.disabled = !(state === 'AIMING' || state === 'CHARGING');
+    updatePauseUI();
   }
 
   function resetRound() {
@@ -284,6 +306,8 @@
 
   function togglePause() {
     if (state === 'AIMING' || state === 'CHARGING' || state === 'FLYING' || state === 'RESULT') {
+      if (pausesUsedByLevel[currentLevel] >= MAX_PAUSES_PER_LEVEL) return;
+      pausesUsedByLevel[currentLevel] += 1;
       stateBeforePause = state;
       setOverlayState('PAUSED');
     } else if (state === 'PAUSED') {
@@ -330,31 +354,64 @@
       localStorage.setItem('penalty_best', String(bestScore));
     }
     const passed = goals >= cfg.targetGoals;
+    let progressReset = false;
     if (passed && currentLevel >= unlockedLevel && currentLevel < LEVELS.length) {
       unlockedLevel = currentLevel + 1;
       localStorage.setItem('penalty_unlocked', String(unlockedLevel));
     }
+    if (passed) {
+      failedAttemptsByLevel[cfg.level] = 0;
+      pausesUsedByLevel[cfg.level] = 0;
+    } else {
+      failedAttemptsByLevel[cfg.level] += 1;
+      if (failedAttemptsByLevel[cfg.level] >= MAX_FAILED_ATTEMPTS) {
+        unlockedLevel = 1;
+        localStorage.setItem('penalty_unlocked', '1');
+        failedAttemptsByLevel.fill(0);
+        pausesUsedByLevel.fill(0);
+        currentLevel = 1;
+        progressReset = true;
+      }
+    }
     updateHUD();
 
-    resultBadge.textContent = timeExpired && !passed
-      ? `TIME UP — LEVEL ${cfg.level} FAILED`
-      : passed
+    if (progressReset) {
+      resultBadge.textContent = 'TWO CHANCES USED';
+    } else if (timeExpired && !passed) {
+      resultBadge.textContent = `TIME UP — LEVEL ${cfg.level} FAILED`;
+    } else if (!passed && failedAttemptsByLevel[cfg.level] === 1) {
+      resultBadge.textContent = `LEVEL ${cfg.level} FAILED — 1 CHANCE LEFT`;
+    } else {
+      resultBadge.textContent = passed
         ? `LEVEL ${cfg.level} CLEARED`
         : `LEVEL ${cfg.level} FAILED`;
-    resultBadge.className = passed ? 'badge' : 'badge danger';
-    resultTitle.textContent = passed
-      ? currentLevel === LEVELS.length
+    }
+    resultBadge.className = passed && !progressReset ? 'badge' : 'badge danger';
+    if (progressReset) {
+      resultTitle.textContent = 'Progress reset. Restart from Level 1.';
+    } else if (passed) {
+      resultTitle.textContent = cfg.level === LEVELS.length
         ? 'Champion! All 10 Levels Cleared!'
-        : `${cfg.name} Complete!`
-      : timeExpired
+        : `${cfg.name} Complete!`;
+    } else if (failedAttemptsByLevel[cfg.level] === 1) {
+      resultTitle.textContent = timeExpired
+        ? "Time's up. One chance left; another failure resets progress to Level 1."
+        : 'Warning: one chance left. Another failure resets progress to Level 1.';
+    } else {
+      resultTitle.textContent = timeExpired
         ? `Time's up! Needed ${cfg.targetGoals} goals`
         : `Needed ${cfg.targetGoals} Goals`;
+    }
     finalGoals.textContent = `${goals} / ${TOTAL_KICKS}`;
     finalScore.textContent = score.toLocaleString();
     finalBest.textContent = bestScore.toLocaleString();
 
     btnNextLevel.classList.toggle('hidden', !(passed && currentLevel < LEVELS.length));
-    btnRestart.textContent = passed ? 'Replay Level' : 'Retry Level';
+    btnRestart.textContent = progressReset
+      ? 'Start Level 1'
+      : passed
+        ? 'Replay Level'
+        : `Retry Level (${MAX_FAILED_ATTEMPTS - failedAttemptsByLevel[cfg.level]} Chance Left)`;
     setOverlayState('GAMEOVER');
   }
 

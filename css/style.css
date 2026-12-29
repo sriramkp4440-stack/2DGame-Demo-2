@@ -125,6 +125,11 @@ body {
   transform: scale(0.92);
 }
 
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* Bottom Shoot & Power Bar */
 .shoot-bar {
   position: absolute;

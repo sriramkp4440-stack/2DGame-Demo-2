@@ -111,7 +111,7 @@
       <div class="card levels-card">
         <p class="badge">10 LEVELS • GRADUAL DIFFICULTY</p>
         <h2>Select Level</h2>
-        <p class="subtitle">Score enough goals in 5 kicks to unlock the next challenge. Each level has a 3-minute limit.</p>
+        <p class="subtitle">Score enough goals in 5 kicks to unlock the next challenge. Each level has 3 pauses and 2 chances; failing twice resets progress to Level 1.</p>
         <div id="level-grid" class="level-grid" role="list"></div>
         <button id="btn-levels-back" class="secondary-btn" type="button">Back to Menu</button>
       </div>
@@ -132,7 +132,7 @@
             <span>Hold <b>HOLD TO SHOOT</b> or <b>Space</b>, then release in the green zone. Press <b>Enter</b> to pause.</span>
           </div>
         </div>
-        <p class="subtitle">Each level has a 3-minute timer that pauses with the match. Avoid over-powering above 86% or the ball may sail over the crossbar.</p>
+        <p class="subtitle">Each level has a 3-minute timer, 3 pauses, and 2 chances. Failing twice resets progress to Level 1. Avoid over-powering above 86% or the ball may sail over the crossbar.</p>
         <button id="btn-howto-back" class="primary-btn" type="button">Back to Menu</button>
       </div>
     </section>
@@ -141,7 +141,8 @@
     <section id="screen-pause" class="overlay hidden">
       <div class="card">
         <h2>Match Paused</h2>
-        <p class="subtitle">Catch your breath before the next spot kick.</p>
+        <p id="pauses-remaining" class="subtitle">Pauses left this level: 3 / 3</p>
+        <p id="chances-remaining" class="subtitle">Chances left this level: 2 / 2</p>
         <div class="btn-stack">
           <button id="btn-resume" class="primary-btn" type="button">Resume</button>
           <button id="btn-restart-pause" class="secondary-btn" type="button">Restart Match</button>
