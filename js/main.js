@@ -193,6 +193,16 @@
     return LEVELS[currentLevel - 1] || LEVELS[0];
   }
 
+  function haptic(pattern) {
+    if (navigator.vibrate) {
+      try {
+        navigator.vibrate(pattern);
+      } catch (_) {
+        // Ignore if blocked
+      }
+    }
+  }
+
   function updateHUD() {
     const cfg = getLevelConfig();
     hudLevel.textContent = `${cfg.level}`;
@@ -500,6 +510,7 @@
     }
 
     sound.kick();
+    haptic(18);
     strikerKickTime = 0.45;
     effects.spawnBurst(spotX, spotY + 6, '#a7f3d0', 8, 90);
     setOverlayState('FLYING');
@@ -520,6 +531,7 @@
       kickResults.push('miss');
       updateHUD();
       sound.post();
+      haptic([35, 30, 35]);
       effects.shake(9, 0.22);
       effects.spawnBurst(ball.x, ball.y, '#f8fafc', 14, 180);
       effects.spawnPopup(ball.x, ball.y - 16, 'POST!', '#facc15');
@@ -551,6 +563,7 @@
       kickResults.push('miss');
       updateHUD();
       sound.save();
+      haptic(40);
       keeper.saveCelebration = 1.0;
       effects.shake(7, 0.16);
       effects.spawnBurst(ball.x, ball.y, '#38bdf8', 16, 170);
@@ -577,6 +590,7 @@
     netRipple = 1.0;
 
     sound.goal();
+    haptic([25, 40, 45]);
     effects.shake(8, 0.2);
     effects.spawnBurst(ball.x, ball.y, '#10b981', 22, 220);
     effects.spawnBurst(ball.x, ball.y, '#facc15', 14, 180);
