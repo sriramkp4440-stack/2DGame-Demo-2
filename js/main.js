@@ -576,9 +576,9 @@
       }
     }
 
-    // Medium-speed loading (~2.0s)
+    // Medium-slow loading (~3.1s)
     if (state === 'LOADING') {
-      loadProgress = Math.min(100, loadProgress + dt * 50);
+      loadProgress = Math.min(100, loadProgress + dt * 32);
       const pct = Math.round(loadProgress);
       loaderFill.style.width = `${pct}%`;
       loaderPct.textContent = `${pct}%`;
