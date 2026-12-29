@@ -149,6 +149,7 @@
     diving: false,
     diveDir: 0, // -1 left, 0 center, 1 right
     reach: 0.24, // normalized reach radius
+    saveCelebration: 0,
   };
 
   function getLayout() {
@@ -284,6 +285,7 @@
     keeper.diving = false;
     keeper.diveDir = 0;
     keeper.reactionTimer = 0;
+    keeper.saveCelebration = 0;
     strikerKickTime = 0;
 
     power = 0;
@@ -524,6 +526,7 @@
 
     if (distToKeeper < effectiveReach) {
       sound.save();
+      keeper.saveCelebration = 1.0;
       effects.shake(7, 0.16);
       effects.spawnBurst(ball.x, ball.y, '#38bdf8', 16, 170);
       effects.spawnPopup(ball.x, ball.y - 18, 'SAVED!', '#38bdf8');
@@ -561,6 +564,7 @@
   function update(dt) {
     effects.update(dt);
     if (netRipple > 0) netRipple = Math.max(0, netRipple - dt * 1.8);
+    if (keeper.saveCelebration > 0) keeper.saveCelebration = Math.max(0, keeper.saveCelebration - dt);
     if (strikerKickTime > 0) strikerKickTime = Math.max(0, strikerKickTime - dt);
 
     if (input.consumePausePressed()) {
@@ -867,9 +871,11 @@
     ctx.ellipse(0, (goalY + goalH - ky) / scale, 24, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Dive tilt
+    // Dive tilt or save celebration hop
     const diveVec = keeper.targetNx - keeper.nx;
     const tilt = keeper.diving ? Math.max(-1.15, Math.min(1.15, diveVec * 1.1)) : 0;
+    const saveHop = keeper.saveCelebration > 0 ? Math.abs(Math.sin(keeper.saveCelebration * 12)) * 6 : 0;
+    ctx.translate(0, -saveHop);
     ctx.rotate(tilt);
 
     const legSpread = keeper.diving ? 11 : 8;
