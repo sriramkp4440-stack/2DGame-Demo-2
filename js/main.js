@@ -760,6 +760,34 @@
     ctx.arc(spotX, spotY + 6, Math.min(goalW * 0.36, 90), 0.12 * Math.PI, 0.88 * Math.PI);
     ctx.stroke();
 
+    // Soft stadium spotlight on penalty spot
+    const spotGlow = ctx.createRadialGradient(spotX, spotY + 6, 4, spotX, spotY + 6, 75);
+    spotGlow.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+    spotGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = spotGlow;
+    ctx.beginPath();
+    ctx.arc(spotX, spotY + 6, 75, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Waving corner flags near touchline
+    const flagWave = Math.sin(performance.now() * 0.005) * 4;
+    for (const fx of [18, width - 18]) {
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(fx, turfTop + 18);
+      ctx.lineTo(fx, turfTop - 10);
+      ctx.stroke();
+
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(fx, turfTop - 10);
+      ctx.lineTo(fx + (fx < width * 0.5 ? 12 : -12), turfTop - 5 + flagWave * 0.4);
+      ctx.lineTo(fx, turfTop);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     // Penalty spot
     ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
     ctx.beginPath();
