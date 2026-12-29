@@ -106,6 +106,7 @@
   let kickIndex = 1;
   let kickResults = [];
   let goals = 0;
+  let goalStreak = 0;
   let score = 0;
   let timeRemaining = LEVEL_TIME_LIMIT;
   let bestScore = Number(localStorage.getItem('penalty_best') || 0);
@@ -314,9 +315,9 @@
   function startMatch(levelNum) {
     sound.unlock();
     currentLevel = Math.max(1, Math.min(10, Number(levelNum) || unlockedLevel));
-    kickIndex = 1;
     kickResults = [];
     goals = 0;
+    goalStreak = 0;
     score = 0;
     timeRemaining = LEVEL_TIME_LIMIT;
     resetRound();
@@ -514,6 +515,7 @@
                     (Math.abs(ny - 1.0) < 0.06 && Math.abs(nx) <= 1.04);
 
     if (hitPost) {
+      goalStreak = 0;
       kickResults.push('miss');
       updateHUD();
       sound.post();
@@ -529,6 +531,7 @@
     }
 
     if (Math.abs(nx) > 1.02 || ny > 1.03) {
+      goalStreak = 0;
       kickResults.push('miss');
       updateHUD();
       sound.miss();
@@ -543,6 +546,7 @@
     const effectiveReach = keeper.reach + (ball.shotPower < 0.4 ? 0.08 : 0);
 
     if (distToKeeper < effectiveReach) {
+      goalStreak = 0;
       kickResults.push('miss');
       updateHUD();
       sound.save();
@@ -560,11 +564,14 @@
 
     // 3. GOAL!
     goals += 1;
+    goalStreak += 1;
     kickResults.push('goal');
     strikerCelebrateTime = 1.2;
     const isTopBin = Math.abs(nx) > 0.65 && ny > 0.65;
     const isSweetPower = ball.shotPower >= 0.55 && ball.shotPower <= 0.85;
-    const pts = 100 + (isTopBin ? 50 : 0) + (isSweetPower ? 30 : 0);
+    const streakMult = goalStreak >= 3 ? 2 : goalStreak === 2 ? 1.5 : 1;
+    const basePts = 100 + (isTopBin ? 50 : 0) + (isSweetPower ? 30 : 0);
+    const pts = Math.round(basePts * streakMult);
     score += pts;
     netRipple = 1.0;
 
@@ -572,10 +579,11 @@
     effects.shake(8, 0.2);
     effects.spawnBurst(ball.x, ball.y, '#10b981', 22, 220);
     effects.spawnBurst(ball.x, ball.y, '#facc15', 14, 180);
+    const streakTag = goalStreak >= 2 ? ` (${goalStreak}x STREAK!)` : '';
     effects.spawnPopup(
       ball.x,
       ball.y - 20,
-      isTopBin ? `TOP BINS! +${pts}` : `GOAL! +${pts}`,
+      (isTopBin ? `TOP BINS! +${pts}` : `GOAL! +${pts}`) + streakTag,
       '#facc15'
     );
     updateHUD();
