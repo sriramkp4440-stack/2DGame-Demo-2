@@ -306,8 +306,13 @@
 
   function togglePause() {
     if (state === 'AIMING' || state === 'CHARGING' || state === 'FLYING' || state === 'RESULT') {
-      if (pausesUsedByLevel[currentLevel] >= MAX_PAUSES_PER_LEVEL) return;
       pausesUsedByLevel[currentLevel] += 1;
+      if (pausesUsedByLevel[currentLevel] >= MAX_PAUSES_PER_LEVEL) {
+        pausesUsedByLevel[currentLevel] = 0;
+        startMatch(currentLevel);
+        effects.spawnPopup(width * 0.5, height * 0.4, '3 PAUSES! LEVEL RESTARTED', '#f43f5e');
+        return;
+      }
       stateBeforePause = state;
       setOverlayState('PAUSED');
     } else if (state === 'PAUSED') {
