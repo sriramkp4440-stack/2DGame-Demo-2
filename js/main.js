@@ -111,6 +111,7 @@
   let resultTimer = 0;
   let netRipple = 0;
   let strikerKickTime = 0;
+  let strikerCelebrateTime = 0;
 
   // Normalized aim inside goalmouth: nx in [-1.05, 1.05], ny in [0.05, 1.08] (0=ground, 1=crossbar)
   const aim = { nx: 0.45, ny: 0.55 };
@@ -287,6 +288,7 @@
     keeper.reactionTimer = 0;
     keeper.saveCelebration = 0;
     strikerKickTime = 0;
+    strikerCelebrateTime = 0;
 
     power = 0;
     powerDir = 1;
@@ -540,6 +542,7 @@
 
     // 3. GOAL!
     goals += 1;
+    strikerCelebrateTime = 1.2;
     const isTopBin = Math.abs(nx) > 0.65 && ny > 0.65;
     const isSweetPower = ball.shotPower >= 0.55 && ball.shotPower <= 0.85;
     const pts = 100 + (isTopBin ? 50 : 0) + (isSweetPower ? 30 : 0);
@@ -566,6 +569,7 @@
     if (netRipple > 0) netRipple = Math.max(0, netRipple - dt * 1.8);
     if (keeper.saveCelebration > 0) keeper.saveCelebration = Math.max(0, keeper.saveCelebration - dt);
     if (strikerKickTime > 0) strikerKickTime = Math.max(0, strikerKickTime - dt);
+    if (strikerCelebrateTime > 0) strikerCelebrateTime = Math.max(0, strikerCelebrateTime - dt);
 
     if (input.consumePausePressed()) {
       if (state === 'EXIT') {
@@ -1041,9 +1045,10 @@
     const stepX = strikerKickTime > 0 ? Math.min(1, kickProgress * 2.2) * 14 : 0;
     const stepY = strikerKickTime > 0 ? Math.min(1, kickProgress * 2.2) * -10 : 0;
     const chargeLean = state === 'CHARGING' ? -0.14 : 0;
+    const cheerHop = strikerCelebrateTime > 0 ? Math.abs(Math.sin(strikerCelebrateTime * 10)) * 10 : 0;
 
     const sx = spotX - 30 * scale + stepX;
-    const sy = spotY + 12 * scale + stepY;
+    const sy = spotY + 12 * scale + stepY - cheerHop;
 
     ctx.save();
     ctx.translate(sx, sy);
@@ -1092,13 +1097,16 @@
     ctx.roundRect(-13, 2, 26, 14, 4);
     ctx.fill();
 
-    // Striker Jersey (Crimson Red + White Collar)
+    // Striker Jersey (Crimson Red + White Collar + #10)
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
     ctx.roundRect(-14, -24, 28, 28, 7);
     ctx.fill();
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(-5, -24, 10, 4);
+    ctx.font = '800 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('10', 0, -7);
 
     // Arms for balance
     ctx.strokeStyle = '#dc2626';
