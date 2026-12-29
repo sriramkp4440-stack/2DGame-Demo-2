@@ -92,6 +92,7 @@
   let lastTime = 0;
   let resultTimer = 0;
   let netRipple = 0;
+  let strikerKickTime = 0;
 
   // Normalized aim inside goalmouth: nx in [-1.05, 1.05], ny in [0.05, 1.08] (0=ground, 1=crossbar)
   const aim = { nx: 0.45, ny: 0.55 };
@@ -241,6 +242,7 @@
     keeper.diving = false;
     keeper.diveDir = 0;
     keeper.reactionTimer = 0;
+    strikerKickTime = 0;
 
     power = 0;
     powerDir = 1;
@@ -361,6 +363,7 @@
     }
 
     sound.kick();
+    strikerKickTime = 0.45;
     effects.spawnBurst(spotX, spotY + 6, '#a7f3d0', 8, 90);
     setOverlayState('FLYING');
   }
@@ -439,6 +442,7 @@
   function update(dt) {
     effects.update(dt);
     if (netRipple > 0) netRipple = Math.max(0, netRipple - dt * 1.8);
+    if (strikerKickTime > 0) strikerKickTime = Math.max(0, strikerKickTime - dt);
 
     if (input.consumePausePressed()) {
       if (
@@ -565,57 +569,92 @@
     ctx.arc(width * 0.82, 28, 70, 0, Math.PI * 2);
     ctx.fill();
 
-    // Turf
+    // Turf with mowed grass stripes
     const turfTop = goalY + goalH - 6;
     const turfGrad = ctx.createLinearGradient(0, turfTop, 0, height);
-    turfGrad.addColorStop(0, '#065f46');
+    turfGrad.addColorStop(0, '#047857');
     turfGrad.addColorStop(1, '#064e3b');
     ctx.fillStyle = turfGrad;
     ctx.fillRect(0, turfTop, width, height - turfTop);
 
-    // Penalty box lines
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    const stripeCount = 7;
+    const stripeH = (height - turfTop) / stripeCount;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+    for (let s = 0; s < stripeCount; s += 2) {
+      ctx.fillRect(0, turfTop + s * stripeH, width, stripeH);
+    }
+
+    // 18-yard & 6-yard penalty box lines
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
     ctx.lineWidth = 2;
-    const boxW = goalW * 1.65;
-    const boxH = (spotY - turfTop) * 0.85;
+    const boxW = goalW * 1.7;
+    const boxH = (spotY - turfTop) * 0.88;
     ctx.strokeRect((width - boxW) * 0.5, turfTop, boxW, boxH);
 
-    // Penalty spot
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    const sixW = goalW * 1.18;
+    const sixH = boxH * 0.34;
+    ctx.strokeRect((width - sixW) * 0.5, turfTop, sixW, sixH);
+
+    // Penalty arc (D)
     ctx.beginPath();
-    ctx.ellipse(spotX, spotY + 6, 8, 4, 0, 0, Math.PI * 2);
+    ctx.arc(spotX, spotY + 6, Math.min(goalW * 0.36, 90), 0.12 * Math.PI, 0.88 * Math.PI);
+    ctx.stroke();
+
+    // Penalty spot
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.beginPath();
+    ctx.ellipse(spotX, spotY + 6, 7, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Goal Net
+    // 3D Goal Net & Back Stanchions
     const ripple = Math.sin(performance.now() * 0.03) * 6 * netRipple;
+    const depth = Math.min(26, goalH * 0.22);
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.52)';
+    ctx.beginPath();
+    ctx.moveTo(goalX, goalY + goalH);
+    ctx.lineTo(goalX + depth * 0.6, goalY + goalH - depth * 0.4);
+    ctx.lineTo(goalX + goalW - depth * 0.6, goalY + goalH - depth * 0.4);
+    ctx.lineTo(goalX + goalW, goalY + goalH);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
     ctx.fillRect(goalX, goalY, goalW, goalH);
 
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.24)';
     ctx.lineWidth = 1;
-    const cols = 14;
-    const rows = 6;
+    const cols = 16;
+    const rows = 7;
     for (let i = 1; i < cols; i++) {
       const gx = goalX + (goalW * i) / cols;
       ctx.beginPath();
       ctx.moveTo(gx, goalY);
-      ctx.lineTo(gx + ripple * 0.4, goalY + goalH);
+      ctx.lineTo(gx + ripple * 0.45, goalY + goalH);
       ctx.stroke();
     }
     for (let j = 1; j < rows; j++) {
       const gy = goalY + (goalH * j) / rows;
       ctx.beginPath();
       ctx.moveTo(goalX, gy);
-      ctx.lineTo(goalX + goalW, gy + ripple * 0.25);
+      ctx.lineTo(goalX + goalW, gy + ripple * 0.28);
       ctx.stroke();
     }
     ctx.restore();
 
-    // Goalposts & Crossbar
+    // Goalposts & Crossbar with metallic shading
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.lineWidth = 9;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(goalX, goalY + goalH);
+    ctx.lineTo(goalX, goalY);
+    ctx.lineTo(goalX + goalW, goalY);
+    ctx.lineTo(goalX + goalW, goalY + goalH);
+    ctx.stroke();
+
     ctx.strokeStyle = '#f8fafc';
     ctx.lineWidth = 6;
-    ctx.lineJoin = 'round';
     ctx.beginPath();
     ctx.moveTo(goalX, goalY + goalH);
     ctx.lineTo(goalX, goalY);
@@ -634,43 +673,193 @@
     ctx.translate(kx, ky);
     ctx.scale(scale, scale);
 
-    // Shadow on ground
+    // Shadow on turf
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.beginPath();
-    ctx.ellipse(0, (goalY + goalH - ky) / scale, 22, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, (goalY + goalH - ky) / scale, 24, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Tilt body when diving
-    const tilt = keeper.diving ? (keeper.targetNx - keeper.nx) * 0.65 : 0;
+    // Dive tilt
+    const diveVec = keeper.targetNx - keeper.nx;
+    const tilt = keeper.diving ? Math.max(-1.15, Math.min(1.15, diveVec * 1.1)) : 0;
     ctx.rotate(tilt);
 
-    // Torso (Bright Orange/Yellow Kit)
-    ctx.fillStyle = '#f97316';
-    ctx.beginPath();
-    ctx.roundRect(-14, -18, 28, 36, 8);
-    ctx.fill();
-
-    // Head
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath();
-    ctx.arc(0, -28, 10, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Outstretched Arms & Gloves
-    ctx.strokeStyle = '#f97316';
+    // Legs & Socks & Cleats
+    const legSpread = keeper.diving ? 10 : 8;
+    ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-12, -10);
-    ctx.lineTo(-32, -20);
-    ctx.moveTo(12, -10);
-    ctx.lineTo(32, -20);
+    ctx.moveTo(-7, 14);
+    ctx.lineTo(-legSpread, 34);
+    ctx.moveTo(7, 14);
+    ctx.lineTo(legSpread, 34);
     ctx.stroke();
 
-    ctx.fillStyle = '#38bdf8';
+    // Knee socks (orange)
+    ctx.strokeStyle = '#ea580c';
+    ctx.lineWidth = 6.5;
     ctx.beginPath();
-    ctx.arc(-34, -21, 7, 0, Math.PI * 2);
-    ctx.arc(34, -21, 7, 0, Math.PI * 2);
+    ctx.moveTo(-legSpread * 0.9, 25);
+    ctx.lineTo(-legSpread, 35);
+    ctx.moveTo(legSpread * 0.9, 25);
+    ctx.lineTo(legSpread, 35);
+    ctx.stroke();
+
+    // Cleats
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.ellipse(-legSpread, 37, 5.5, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(legSpread, 37, 5.5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Shorts
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(-13, 6, 26, 13, 4);
+    ctx.fill();
+
+    // Goalkeeper Jersey (Bright Neon Orange + Dark Trim)
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.roundRect(-14, -18, 28, 27, 7);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-14, -4, 28, 4);
+
+    // Head + Hair
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(0, -27, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(0, -30, 9.5, Math.PI, 0);
+    ctx.fill();
+
+    // Arms & Pro Keeper Gloves
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    if (keeper.diving) {
+      // Stretched diving arms
+      ctx.moveTo(-11, -12);
+      ctx.lineTo(-28, -32);
+      ctx.moveTo(11, -12);
+      ctx.lineTo(28, -32);
+    } else {
+      // Ready crouch stance
+      ctx.moveTo(-12, -11);
+      ctx.lineTo(-26, -18);
+      ctx.moveTo(12, -11);
+      ctx.lineTo(26, -18);
+    }
+    ctx.stroke();
+
+    const gx = keeper.diving ? 30 : 28;
+    const gy = keeper.diving ? -34 : -19;
+    ctx.fillStyle = '#38bdf8';
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(-gx, gy, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawStriker(layout) {
+    if (state === 'LOADING' || state === 'START' || state === 'LEVELS' || state === 'HOWTO') return;
+    const { spotX, spotY, goalW } = layout;
+    const scale = Math.max(0.85, Math.min(1.25, goalW / 360));
+
+    // Striker stands behind & slightly left of the ball, steps in on kick
+    const kickProgress = strikerKickTime > 0 ? 1 - strikerKickTime / 0.45 : 0;
+    const stepX = strikerKickTime > 0 ? Math.min(1, kickProgress * 2.2) * 14 : 0;
+    const stepY = strikerKickTime > 0 ? Math.min(1, kickProgress * 2.2) * -10 : 0;
+    const chargeLean = state === 'CHARGING' ? -0.14 : 0;
+
+    const sx = spotX - 30 * scale + stepX;
+    const sy = spotY + 12 * scale + stepY;
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(scale, scale);
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 38, 18, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(chargeLean);
+
+    // Planted left leg + kicking right leg
+    const swing = strikerKickTime > 0 ? Math.sin(kickProgress * Math.PI) * 18 : 0;
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-6, 12);
+    ctx.lineTo(-9, 34);
+    ctx.moveTo(6, 12);
+    ctx.lineTo(10 + swing, 34 - swing * 0.6);
+    ctx.stroke();
+
+    // Team socks (red/white)
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(-8, 24);
+    ctx.lineTo(-9, 34);
+    ctx.moveTo(8 + swing * 0.6, 24 - swing * 0.3);
+    ctx.lineTo(10 + swing, 34 - swing * 0.6);
+    ctx.stroke();
+
+    // Cleats
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.ellipse(-9, 36, 6, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(10 + swing, 36 - swing * 0.6, 6, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Shorts (White)
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.roundRect(-13, 2, 26, 14, 4);
+    ctx.fill();
+
+    // Striker Jersey (Crimson Red + White Collar)
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.roundRect(-14, -24, 28, 28, 7);
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(-5, -24, 10, 4);
+
+    // Arms for balance
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.moveTo(-13, -18);
+    ctx.lineTo(-24, -4);
+    ctx.moveTo(13, -18);
+    ctx.lineTo(24, -8 - swing * 0.3);
+    ctx.stroke();
+
+    // Head & Hair (viewed slightly from behind-angle)
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(0, -33, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#292524';
+    ctx.beginPath();
+    ctx.arc(0, -34, 9.8, 0.8 * Math.PI, 0.2 * Math.PI);
     ctx.fill();
 
     ctx.restore();
@@ -712,39 +901,75 @@
     const scale = 1 - Math.min(0.58, ball.z * 0.55);
     const r = 16 * scale;
 
-    // Ground shadow
+    // Ground shadow (softens as ball rises)
     const shadowY = spotY + (goalY + goalH - spotY) * Math.min(1, ball.z) + 6;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    const heightAboveGround = Math.max(0, shadowY - ball.y);
+    const shadowScale = Math.max(0.45, 1 - heightAboveGround / 180);
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.38 * shadowScale})`;
     ctx.beginPath();
-    ctx.ellipse(ball.x, shadowY, r * 1.05, r * 0.42, 0, 0, Math.PI * 2);
+    ctx.ellipse(ball.x, shadowY, r * 1.1 * shadowScale, r * 0.42 * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Soccer ball
+    // 3D-shaded Soccer Ball
     ctx.save();
     ctx.translate(ball.x, ball.y);
-    ctx.rotate(ball.spin);
 
-    ctx.fillStyle = '#f8fafc';
+    const ballGrad = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.12, 0, 0, r);
+    ballGrad.addColorStop(0, '#ffffff');
+    ballGrad.addColorStop(0.7, '#e2e8f0');
+    ballGrad.addColorStop(1, '#94a3b8');
+
+    ctx.fillStyle = ballGrad;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = Math.max(1.2, r * 0.12);
-    ctx.stroke();
+    // Rotating Telstar-style panels & seams
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.clip();
 
-    // Pentagon pattern
+    ctx.rotate(ball.spin);
     ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+    ctx.lineWidth = Math.max(1, r * 0.08);
+
+    // Center pentagon
     ctx.beginPath();
     for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
-      const px = Math.cos(a) * r * 0.42;
-      const py = Math.sin(a) * r * 0.42;
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      const px = Math.cos(a) * r * 0.36;
+      const py = Math.sin(a) * r * 0.36;
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
     ctx.closePath();
     ctx.fill();
+
+    // Seam lines & outer edge pentagons
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      const sx = Math.cos(a) * r * 0.36;
+      const sy = Math.sin(a) * r * 0.36;
+      const ex = Math.cos(a) * r * 0.92;
+      const ey = Math.sin(a) * r * 0.92;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(ex, ey, r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
+    ctx.lineWidth = Math.max(1, r * 0.08);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
 
     ctx.restore();
   }
@@ -759,6 +984,7 @@
     drawKeeper(layout);
     drawAimReticle(layout);
     drawBall(layout);
+    drawStriker(layout);
     effects.renderForeground(ctx);
     ctx.restore();
   }
