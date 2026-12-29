@@ -1,10 +1,10 @@
 {
-  "name": "Starlight Defender",
-  "short_name": "Starlight",
-  "description": "Cross-device HTML5 2D space arcade game",
+  "name": "Penalty Pro — Sports G0202",
+  "short_name": "Penalty Pro",
+  "description": "Cross-device HTML5 penalty shootout game: choose shot direction and power to beat a good keeper.",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "any",
-  "background_color": "#070b14",
-  "theme_color": "#070b14"
+  "background_color": "#041d15",
+  "theme_color": "#064e3b"
 }

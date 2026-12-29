@@ -1,5 +1,6 @@
 /**
- * Starlight Defender — Main Game Loop & Mechanics
+ * Penalty Pro — Sports G0202 Core (Medium Difficulty)
+ * Choose shot direction and power to beat a good goalkeeper across all devices.
  */
 (function (global) {
   'use strict';
@@ -11,20 +12,26 @@
 
   // DOM Elements
   const hud = document.getElementById('hud');
+  const hudKick = document.getElementById('hud-kick');
+  const hudGoals = document.getElementById('hud-goals');
   const hudScore = document.getElementById('hud-score');
-  const hudWave = document.getElementById('hud-wave');
-  const hudLives = document.getElementById('hud-lives');
   const btnMute = document.getElementById('btn-mute');
   const btnPause = document.getElementById('btn-pause');
-  const btnTouchDash = document.getElementById('btn-touch-dash');
+
+  const shootBar = document.getElementById('shoot-bar');
+  const powerFill = document.getElementById('power-fill');
+  const powerPct = document.getElementById('power-pct');
+  const btnShoot = document.getElementById('btn-shoot');
 
   const screenStart = document.getElementById('screen-start');
   const screenPause = document.getElementById('screen-pause');
   const screenGameOver = document.getElementById('screen-gameover');
 
   const startBest = document.getElementById('start-best');
+  const resultBadge = document.getElementById('result-badge');
+  const resultTitle = document.getElementById('result-title');
+  const finalGoals = document.getElementById('final-goals');
   const finalScore = document.getElementById('final-score');
-  const finalWave = document.getElementById('final-wave');
   const finalBest = document.getElementById('final-best');
 
   const btnStart = document.getElementById('btn-start');
@@ -32,41 +39,72 @@
   const btnRestartPause = document.getElementById('btn-restart-pause');
   const btnRestart = document.getElementById('btn-restart');
 
-  // Core Engine Instances
   const input = new InputManager(canvas);
   const sound = new SoundEngine();
+
   let width = window.innerWidth;
   let height = window.innerHeight;
   const effects = new EffectsManager(width, height);
 
-  const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-
-  // Game State
-  let state = 'START'; // START | PLAYING | PAUSED | GAMEOVER
+  // Match State
+  const TOTAL_KICKS = 5;
+  let state = 'START'; // START | AIMING | CHARGING | FLYING | RESULT | PAUSED | GAMEOVER
+  let kickIndex = 1;
+  let goals = 0;
   let score = 0;
-  let wave = 1;
-  let bestScore = Number(localStorage.getItem('starlight_best') || 0);
+  let bestScore = Number(localStorage.getItem('penalty_best') || 0);
   let lastTime = 0;
-  let spawnTimer = 0;
-  let waveTimer = 0;
+  let resultTimer = 0;
+  let netRipple = 0;
 
-  const player = {
+  // Normalized aim inside goalmouth: nx in [-1.05, 1.05], ny in [0.05, 1.08] (0=ground, 1=crossbar)
+  const aim = { nx: 0.45, ny: 0.55 };
+
+  // Power meter
+  let power = 0;
+  let powerDir = 1;
+  let buttonCharging = false;
+
+  // Ball state
+  const ball = {
     x: 0,
     y: 0,
-    radius: 16,
-    speed: 340,
-    lives: 3,
-    invuln: 0,
-    fireCooldown: 0,
-    dashCooldown: 0,
-    dashTime: 0,
-    spreadTime: 0,
-    shield: false,
+    z: 0, // 0 at penalty spot -> 1 at goal line
+    startX: 0,
+    startY: 0,
+    targetX: 0,
+    targetY: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    spin: 0,
+    active: false,
+    resolved: false,
+    rebound: false,
   };
 
-  let bullets = [];
-  let enemies = [];
-  let powerups = [];
+  // Goalkeeper (Medium Difficulty AI)
+  const keeper = {
+    nx: 0, // -1 to 1 across goal width
+    ny: 0.36, // height factor
+    targetNx: 0,
+    targetNy: 0.36,
+    reactionTimer: 0,
+    diving: false,
+    diveDir: 0, // -1 left, 0 center, 1 right
+    reach: 0.24, // normalized reach radius
+  };
+
+  function getLayout() {
+    const isCompact = width < 540;
+    const goalW = Math.min(width * (isCompact ? 0.84 : 0.62), 520);
+    const goalH = Math.min(goalW * 0.44, height * 0.26);
+    const goalX = (width - goalW) * 0.5;
+    const goalY = Math.max(78, height * 0.2);
+    const spotX = width * 0.5;
+    const spotY = Math.min(height - (isCompact ? 155 : 130), height * 0.72);
+    return { goalX, goalY, goalW, goalH, spotX, spotY };
+  }
 
   function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -76,13 +114,10 @@
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     effects.resize(width, height);
-
-    if (player.x === 0 && player.y === 0) {
-      player.x = width * 0.5;
-      player.y = height * 0.8;
-    } else {
-      player.x = Math.max(24, Math.min(width - 24, player.x));
-      player.y = Math.max(24, Math.min(height - 24, player.y));
+    if (!ball.active) {
+      const { spotX, spotY } = getLayout();
+      ball.x = spotX;
+      ball.y = spotY;
     }
   }
 
@@ -90,472 +125,519 @@
     btnMute.textContent = sound.muted ? '🔇' : '🔊';
   }
 
-  function resetGame() {
-    score = 0;
-    wave = 1;
-    spawnTimer = 0.6;
-    waveTimer = 0;
-    bullets = [];
-    enemies = [];
-    powerups = [];
-
-    player.x = width * 0.5;
-    player.y = height * 0.8;
-    player.lives = 3;
-    player.invuln = 1.2;
-    player.fireCooldown = 0;
-    player.dashCooldown = 0;
-    player.dashTime = 0;
-    player.spreadTime = 0;
-    player.shield = false;
-
-    updateHUD();
-  }
-
   function updateHUD() {
+    hudKick.textContent = `${Math.min(kickIndex, TOTAL_KICKS)} / ${TOTAL_KICKS}`;
+    hudGoals.textContent = goals;
     hudScore.textContent = score.toLocaleString();
-    hudWave.textContent = wave;
-    hudLives.textContent = player.lives;
     startBest.textContent = bestScore.toLocaleString();
   }
 
-  function setState(nextState) {
+  function updatePowerUI() {
+    const pct = Math.round(power * 100);
+    powerFill.style.width = `${pct}%`;
+    powerPct.textContent = `${pct}%`;
+  }
+
+  function setOverlayState(nextState) {
     state = nextState;
     screenStart.classList.toggle('hidden', state !== 'START');
     screenPause.classList.toggle('hidden', state !== 'PAUSED');
     screenGameOver.classList.toggle('hidden', state !== 'GAMEOVER');
-    hud.classList.toggle('hidden', state === 'START');
-    btnTouchDash.classList.toggle('hidden', !(state === 'PLAYING' && isTouchDevice));
+    const inMatch = state !== 'START' && state !== 'GAMEOVER';
+    hud.classList.toggle('hidden', !inMatch);
+    shootBar.classList.toggle('hidden', !inMatch);
+    btnShoot.disabled = !(state === 'AIMING' || state === 'CHARGING');
   }
 
-  function startGame() {
+  function resetRound() {
+    const { spotX, spotY } = getLayout();
+    ball.x = spotX;
+    ball.y = spotY;
+    ball.z = 0;
+    ball.active = false;
+    ball.resolved = false;
+    ball.rebound = false;
+
+    keeper.nx = 0;
+    keeper.ny = 0.36;
+    keeper.targetNx = 0;
+    keeper.targetNy = 0.36;
+    keeper.diving = false;
+    keeper.diveDir = 0;
+    keeper.reactionTimer = 0;
+
+    power = 0;
+    powerDir = 1;
+    buttonCharging = false;
+    btnShoot.classList.remove('charging');
+    updatePowerUI();
+    updateHUD();
+    setOverlayState('AIMING');
+    sound.whistle();
+  }
+
+  function startMatch() {
     sound.unlock();
-    resetGame();
-    setState('PLAYING');
+    kickIndex = 1;
+    goals = 0;
+    score = 0;
+    resetRound();
   }
 
   function togglePause() {
-    if (state === 'PLAYING') {
-      setState('PAUSED');
+    if (state === 'AIMING' || state === 'CHARGING' || state === 'FLYING' || state === 'RESULT') {
+      stateBeforePause = state;
+      setOverlayState('PAUSED');
     } else if (state === 'PAUSED') {
-      setState('PLAYING');
+      setOverlayState(stateBeforePause || 'AIMING');
       lastTime = performance.now();
     }
   }
+  let stateBeforePause = 'AIMING';
 
-  function triggerGameOver() {
+  function finishMatch() {
     if (score > bestScore) {
       bestScore = score;
-      localStorage.setItem('starlight_best', String(bestScore));
+      localStorage.setItem('penalty_best', String(bestScore));
     }
+    const won = goals >= 3;
+    resultBadge.textContent = won ? 'VICTORY' : 'FULL TIME';
+    resultBadge.className = won ? 'badge' : 'badge danger';
+    resultTitle.textContent = won ? 'Clinical Finishing!' : 'Keeper Held Strong';
+    finalGoals.textContent = `${goals} / ${TOTAL_KICKS}`;
     finalScore.textContent = score.toLocaleString();
-    finalWave.textContent = wave;
     finalBest.textContent = bestScore.toLocaleString();
-    setState('GAMEOVER');
+    setOverlayState('GAMEOVER');
   }
 
-  function spawnEnemy() {
-    const roll = Math.random();
-    const speedScale = 1 + (wave - 1) * 0.1;
-
-    if (roll < 0.55) {
-      // Asteroid
-      const radius = 16 + Math.random() * 16;
-      const sides = 6 + Math.floor(Math.random() * 3);
-      const offsets = Array.from({ length: sides }, () => 0.75 + Math.random() * 0.4);
-      enemies.push({
-        type: 'asteroid',
-        x: radius + Math.random() * (width - radius * 2),
-        y: -radius - 10,
-        vx: (Math.random() - 0.5) * 60,
-        vy: (110 + Math.random() * 80) * speedScale,
-        radius,
-        hp: radius > 26 ? 2 : 1,
-        angle: Math.random() * Math.PI * 2,
-        spin: (Math.random() - 0.5) * 2.4,
-        offsets,
-        points: 20,
-        color: '#94a3b8',
-      });
-    } else if (roll < 0.88) {
-      // Scout Drone
-      enemies.push({
-        type: 'drone',
-        x: 24 + Math.random() * (width - 48),
-        y: -24,
-        vx: 0,
-        vy: (145 + Math.random() * 55) * speedScale,
-        radius: 15,
-        hp: 1,
-        phase: Math.random() * Math.PI * 2,
-        points: 35,
-        color: '#f43f5e',
-      });
-    } else {
-      // Heavy Cruiser
-      enemies.push({
-        type: 'cruiser',
-        x: 32 + Math.random() * (width - 64),
-        y: -36,
-        vx: 0,
-        vy: (75 + Math.random() * 25) * speedScale,
-        radius: 24,
-        hp: 4 + Math.floor(wave / 3),
-        points: 80,
-        color: '#a855f7',
-      });
+  // Aim selection via pointer/touch on goal area
+  input.onAimSelect = (px, py) => {
+    if (state !== 'AIMING') return;
+    const { goalX, goalY, goalW, goalH } = getLayout();
+    // Allow aiming in and slightly around the goalmouth
+    if (py < goalY + goalH + 60) {
+      const nx = ((px - goalX) / goalW) * 2 - 1;
+      const ny = 1 - (py - goalY) / goalH;
+      aim.nx = Math.max(-1.05, Math.min(1.05, nx));
+      aim.ny = Math.max(0.06, Math.min(1.08, ny));
     }
-  }
+  };
 
-  function maybeSpawnPowerup(x, y) {
-    if (Math.random() > 0.16) return;
-    const types = ['SPREAD', 'SHIELD', 'REPAIR'];
-    const kind = types[Math.floor(Math.random() * types.length)];
-    powerups.push({
-      x,
-      y,
-      vy: 95,
-      radius: 13,
-      kind,
-    });
-  }
+  function launchShot() {
+    const { goalX, goalY, goalW, goalH, spotX, spotY } = getLayout();
+    const shotPower = Math.max(0.15, power);
 
-  function fireBullets() {
-    sound.shoot();
-    if (player.spreadTime > 0) {
-      const angles = [-0.22, 0, 0.22];
-      for (const a of angles) {
-        bullets.push({
-          x: player.x,
-          y: player.y - player.radius,
-          vx: Math.sin(a) * 560,
-          vy: -Math.cos(a) * 560,
-          radius: 4,
-        });
-      }
-      player.fireCooldown = 0.14;
-    } else {
-      bullets.push({
-        x: player.x,
-        y: player.y - player.radius,
-        vx: 0,
-        vy: -580,
-        radius: 4,
-      });
-      player.fireCooldown = 0.17;
+    // Over-power (> 0.86) adds upward lift & slight inaccuracy
+    let finalNx = aim.nx;
+    let finalNy = aim.ny;
+    if (shotPower > 0.86) {
+      const excess = (shotPower - 0.86) / 0.14;
+      finalNy += excess * 0.28;
+      finalNx += (Math.random() - 0.5) * excess * 0.22;
     }
+
+    const targetX = goalX + ((finalNx + 1) * 0.5) * goalW;
+    const targetY = goalY + (1 - finalNy) * goalH;
+
+    ball.startX = spotX;
+    ball.startY = spotY;
+    ball.x = spotX;
+    ball.y = spotY;
+    ball.z = 0;
+    ball.targetX = targetX;
+    ball.targetY = targetY;
+    ball.targetNx = finalNx;
+    ball.targetNy = finalNy;
+    ball.shotPower = shotPower;
+    // Flight duration: faster for higher power
+    ball.flightSpeed = 1.35 + shotPower * 1.45; // z units per sec
+    ball.active = true;
+    ball.resolved = false;
+    ball.rebound = false;
+
+    // Medium-Difficulty Keeper AI:
+    // Reaction delay 0.15s - 0.23s; 58% chance to read the correct side
+    keeper.reactionTimer = 0.15 + (1 - shotPower) * 0.06;
+    const readsCorrectly = Math.random() < 0.58;
+    if (readsCorrectly) {
+      keeper.targetNx = Math.max(-0.82, Math.min(0.82, finalNx * 0.92));
+      keeper.targetNy = Math.max(0.22, Math.min(0.85, finalNy));
+    } else {
+      const wrongSide = finalNx >= 0 ? -1 : 1;
+      keeper.targetNx = wrongSide * (0.45 + Math.random() * 0.35);
+      keeper.targetNy = 0.3 + Math.random() * 0.45;
+    }
+
+    sound.kick();
+    effects.spawnBurst(spotX, spotY + 6, '#a7f3d0', 8, 90);
+    setOverlayState('FLYING');
   }
 
-  function damagePlayer() {
-    if (player.invuln > 0 || player.dashTime > 0) return;
+  function resolveShot() {
+    ball.resolved = true;
+    const nx = ball.targetNx;
+    const ny = ball.targetNy;
+    const { goalX, goalY, goalW, goalH } = getLayout();
 
-    if (player.shield) {
-      player.shield = false;
-      player.invuln = 1.0;
-      sound.hit();
-      effects.spawnBurst(player.x, player.y, '#38bdf8', 18, 220);
-      effects.shake(7, 0.18);
+    // 1. Check wide or over crossbar
+    const hitPost = (Math.abs(Math.abs(nx) - 1.0) < 0.055 && ny <= 1.04) ||
+                    (Math.abs(ny - 1.0) < 0.06 && Math.abs(nx) <= 1.04);
+
+    if (hitPost) {
+      sound.post();
+      effects.shake(9, 0.22);
+      effects.spawnBurst(ball.x, ball.y, '#f8fafc', 14, 180);
+      effects.spawnPopup(ball.x, ball.y - 16, 'POST!', '#facc15');
+      ball.rebound = true;
+      ball.vx = (nx > 0 ? -1 : 1) * 140;
+      ball.vy = 160;
+      state = 'RESULT';
+      resultTimer = 1.3;
       return;
     }
 
-    player.lives -= 1;
-    player.invuln = 1.4;
-    sound.explosion();
-    effects.spawnBurst(player.x, player.y, '#f43f5e', 24, 240);
-    effects.shake(12, 0.28);
-    updateHUD();
-
-    if (player.lives <= 0) {
-      triggerGameOver();
+    if (Math.abs(nx) > 1.02 || ny > 1.03) {
+      sound.miss();
+      effects.spawnPopup(ball.x, Math.max(goalY, ball.y - 12), 'WIDE / OVER!', '#f43f5e');
+      state = 'RESULT';
+      resultTimer = 1.25;
+      return;
     }
+
+    // 2. Check Keeper Save
+    const distToKeeper = Math.hypot((nx - keeper.nx) * 1.15, (ny - keeper.ny) * 0.9);
+    const effectiveReach = keeper.reach + (ball.shotPower < 0.4 ? 0.08 : 0);
+
+    if (distToKeeper < effectiveReach) {
+      sound.save();
+      effects.shake(7, 0.16);
+      effects.spawnBurst(ball.x, ball.y, '#38bdf8', 16, 170);
+      effects.spawnPopup(ball.x, ball.y - 18, 'SAVED!', '#38bdf8');
+      ball.rebound = true;
+      ball.vx = (nx - keeper.nx) * 240;
+      ball.vy = 170;
+      state = 'RESULT';
+      resultTimer = 1.3;
+      return;
+    }
+
+    // 3. GOAL!
+    goals += 1;
+    const isTopBin = Math.abs(nx) > 0.65 && ny > 0.65;
+    const isSweetPower = ball.shotPower >= 0.55 && ball.shotPower <= 0.85;
+    const pts = 100 + (isTopBin ? 50 : 0) + (isSweetPower ? 30 : 0);
+    score += pts;
+    netRipple = 1.0;
+
+    sound.goal();
+    effects.shake(8, 0.2);
+    effects.spawnBurst(ball.x, ball.y, '#10b981', 22, 220);
+    effects.spawnBurst(ball.x, ball.y, '#facc15', 14, 180);
+    effects.spawnPopup(
+      ball.x,
+      ball.y - 20,
+      isTopBin ? `TOP BINS! +${pts}` : `GOAL! +${pts}`,
+      '#facc15'
+    );
+    updateHUD();
+    state = 'RESULT';
+    resultTimer = 1.45;
   }
 
   function update(dt) {
     effects.update(dt);
+    if (netRipple > 0) netRipple = Math.max(0, netRipple - dt * 1.8);
 
     if (input.consumePausePressed()) {
-      if (state === 'PLAYING' || state === 'PAUSED') {
-        togglePause();
+      if (state !== 'START' && state !== 'GAMEOVER') togglePause();
+    }
+
+    if (state === 'PAUSED' || state === 'START' || state === 'GAMEOVER') return;
+
+    // Keyboard aiming
+    if (state === 'AIMING') {
+      const { dx, dy } = input.getAimDelta();
+      if (dx !== 0 || dy !== 0) {
+        aim.nx = Math.max(-1.05, Math.min(1.05, aim.nx + dx * 1.4 * dt));
+        aim.ny = Math.max(0.06, Math.min(1.08, aim.ny - dy * 1.4 * dt));
       }
-    }
 
-    if (state !== 'PLAYING') return;
+      // Subtle keeper idle sway
+      keeper.nx = Math.sin(performance.now() * 0.003) * 0.08;
 
-    // Timers
-    waveTimer += dt;
-    if (waveTimer >= 16) {
-      waveTimer = 0;
-      wave += 1;
-      effects.spawnPopup(width * 0.5, height * 0.35, `WAVE ${wave}`, '#38bdf8');
-      updateHUD();
-    }
-
-    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
-    if (player.fireCooldown > 0) player.fireCooldown = Math.max(0, player.fireCooldown - dt);
-    if (player.dashCooldown > 0) player.dashCooldown = Math.max(0, player.dashCooldown - dt);
-    if (player.dashTime > 0) player.dashTime = Math.max(0, player.dashTime - dt);
-    if (player.spreadTime > 0) player.spreadTime = Math.max(0, player.spreadTime - dt);
-
-    // Dash
-    if (input.isDashing() && player.dashCooldown <= 0) {
-      player.dashTime = 0.18;
-      player.dashCooldown = 1.4;
-      sound.dash();
-      effects.spawnBurst(player.x, player.y, '#38bdf8', 10, 140);
-    }
-
-    // Movement
-    const move = input.getMovementVector();
-    const currentSpeed = player.dashTime > 0 ? player.speed * 2.3 : player.speed;
-    player.x += move.x * currentSpeed * dt;
-    player.y += move.y * currentSpeed * dt;
-
-    // If desktop mouse is held without keyboard, gently steer toward pointer
-    if (move.source === 'none' && input.pointer.down && !input.pointer.isTouch) {
-      const dx = input.pointer.x - player.x;
-      const dy = input.pointer.y - player.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 6) {
-        const step = Math.min(dist, currentSpeed * dt);
-        player.x += (dx / dist) * step;
-        player.y += (dy / dist) * step;
+      // Start charging?
+      if (input.chargePressed || buttonCharging) {
+        state = 'CHARGING';
+        power = 0.05;
+        powerDir = 1;
+        btnShoot.classList.add('charging');
       }
-    }
-
-    player.x = Math.max(player.radius + 8, Math.min(width - player.radius - 8, player.x));
-    player.y = Math.max(player.radius + 8, Math.min(height - player.radius - 8, player.y));
-
-    // Fire
-    if (input.isFiring() && player.fireCooldown <= 0) {
-      fireBullets();
-    }
-
-    // Spawn enemies
-    spawnTimer -= dt;
-    if (spawnTimer <= 0) {
-      spawnEnemy();
-      spawnTimer = Math.max(0.26, 1.05 - wave * 0.07);
-    }
-
-    // Update bullets
-    for (let i = bullets.length - 1; i >= 0; i--) {
-      const b = bullets[i];
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-      if (b.y < -20 || b.x < -20 || b.x > width + 20) {
-        bullets.splice(i, 1);
+    } else if (state === 'CHARGING') {
+      power += powerDir * 1.25 * dt;
+      if (power >= 1) {
+        power = 1;
+        powerDir = -1;
+      } else if (power <= 0.1) {
+        power = 0.1;
+        powerDir = 1;
       }
-    }
+      updatePowerUI();
 
-    // Update enemies
-    for (let i = enemies.length - 1; i >= 0; i--) {
-      const e = enemies[i];
-      if (e.type === 'drone') {
-        e.phase += dt * 4;
-        e.x += Math.sin(e.phase) * 110 * dt;
+      if (!input.chargePressed && !buttonCharging) {
+        btnShoot.classList.remove('charging');
+        launchShot();
+      }
+    } else if (state === 'FLYING') {
+      ball.z += ball.flightSpeed * dt;
+      const t = Math.min(1, ball.z);
+      // Slight arc in y
+      const arc = Math.sin(t * Math.PI) * (34 * (1 - ball.shotPower * 0.35));
+      ball.x = ball.startX + (ball.targetX - ball.startX) * t;
+      ball.y = ball.startY + (ball.targetY - ball.startY) * t - arc;
+      ball.spin += dt * 16;
+
+      // Keeper reaction & dive
+      if (keeper.reactionTimer > 0) {
+        keeper.reactionTimer -= dt;
       } else {
-        e.x += e.vx * dt;
-      }
-      e.y += e.vy * dt;
-      if (e.angle !== undefined) e.angle += e.spin * dt;
-
-      if (e.y > height + e.radius + 20) {
-        enemies.splice(i, 1);
-        continue;
+        keeper.diving = true;
+        const diveSpeed = 3.2; // Medium difficulty dive speed
+        keeper.nx += (keeper.targetNx - keeper.nx) * Math.min(1, diveSpeed * dt);
+        keeper.ny += (keeper.targetNy - keeper.ny) * Math.min(1, diveSpeed * dt);
       }
 
-      // Bullet collisions
-      let destroyed = false;
-      for (let j = bullets.length - 1; j >= 0; j--) {
-        const b = bullets[j];
-        if (Math.hypot(e.x - b.x, e.y - b.y) < e.radius + b.radius) {
-          bullets.splice(j, 1);
-          e.hp -= 1;
-          effects.spawnBurst(b.x, b.y, e.color, 5, 110);
-          if (e.hp <= 0) {
-            score += e.points;
-            sound.explosion();
-            effects.spawnBurst(e.x, e.y, e.color, 16, 200);
-            effects.spawnPopup(e.x, e.y, `+${e.points}`, '#facc15');
-            maybeSpawnPowerup(e.x, e.y);
-            enemies.splice(i, 1);
-            updateHUD();
-            destroyed = true;
-            break;
-          } else {
-            sound.hit();
-          }
+      if (ball.z >= 1 && !ball.resolved) {
+        resolveShot();
+      }
+    } else if (state === 'RESULT') {
+      if (ball.rebound) {
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        ball.vy += 320 * dt;
+      }
+      resultTimer -= dt;
+      if (resultTimer <= 0) {
+        kickIndex += 1;
+        if (kickIndex > TOTAL_KICKS) {
+          finishMatch();
+        } else {
+          resetRound();
         }
-      }
-
-      if (destroyed) continue;
-
-      // Player collision
-      if (Math.hypot(e.x - player.x, e.y - player.y) < e.radius + player.radius - 3) {
-        effects.spawnBurst(e.x, e.y, e.color, 14, 180);
-        enemies.splice(i, 1);
-        damagePlayer();
-      }
-    }
-
-    // Update powerups
-    for (let i = powerups.length - 1; i >= 0; i--) {
-      const p = powerups[i];
-      p.y += p.vy * dt;
-      if (p.y > height + 30) {
-        powerups.splice(i, 1);
-        continue;
-      }
-      if (Math.hypot(p.x - player.x, p.y - player.y) < p.radius + player.radius + 4) {
-        sound.powerup();
-        if (p.kind === 'SPREAD') {
-          player.spreadTime = 9;
-          effects.spawnPopup(p.x, p.y, 'SPREAD SHOT', '#facc15');
-        } else if (p.kind === 'SHIELD') {
-          player.shield = true;
-          effects.spawnPopup(p.x, p.y, 'SHIELD UP', '#38bdf8');
-        } else if (p.kind === 'REPAIR') {
-          player.lives = Math.min(5, player.lives + 1);
-          updateHUD();
-          effects.spawnPopup(p.x, p.y, '+1 HP', '#4ade80');
-        }
-        effects.spawnBurst(p.x, p.y, '#4ade80', 12, 160);
-        powerups.splice(i, 1);
       }
     }
   }
 
+  function drawPitchAndGoal(layout) {
+    const { goalX, goalY, goalW, goalH, spotX, spotY } = layout;
+
+    // Night sky / stadium stands
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, goalY + goalH);
+    skyGrad.addColorStop(0, '#020617');
+    skyGrad.addColorStop(1, '#0f172a');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, goalY + goalH);
+
+    // Stadium floodlights glow
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.beginPath();
+    ctx.arc(width * 0.18, 28, 70, 0, Math.PI * 2);
+    ctx.arc(width * 0.82, 28, 70, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Turf
+    const turfTop = goalY + goalH - 6;
+    const turfGrad = ctx.createLinearGradient(0, turfTop, 0, height);
+    turfGrad.addColorStop(0, '#065f46');
+    turfGrad.addColorStop(1, '#064e3b');
+    ctx.fillStyle = turfGrad;
+    ctx.fillRect(0, turfTop, width, height - turfTop);
+
+    // Penalty box lines
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 2;
+    const boxW = goalW * 1.65;
+    const boxH = (spotY - turfTop) * 0.85;
+    ctx.strokeRect((width - boxW) * 0.5, turfTop, boxW, boxH);
+
+    // Penalty spot
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.beginPath();
+    ctx.ellipse(spotX, spotY + 6, 8, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Goal Net
+    const ripple = Math.sin(performance.now() * 0.03) * 6 * netRipple;
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+    ctx.fillRect(goalX, goalY, goalW, goalH);
+
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
+    ctx.lineWidth = 1;
+    const cols = 14;
+    const rows = 6;
+    for (let i = 1; i < cols; i++) {
+      const gx = goalX + (goalW * i) / cols;
+      ctx.beginPath();
+      ctx.moveTo(gx, goalY);
+      ctx.lineTo(gx + ripple * 0.4, goalY + goalH);
+      ctx.stroke();
+    }
+    for (let j = 1; j < rows; j++) {
+      const gy = goalY + (goalH * j) / rows;
+      ctx.beginPath();
+      ctx.moveTo(goalX, gy);
+      ctx.lineTo(goalX + goalW, gy + ripple * 0.25);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Goalposts & Crossbar
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 6;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(goalX, goalY + goalH);
+    ctx.lineTo(goalX, goalY);
+    ctx.lineTo(goalX + goalW, goalY);
+    ctx.lineTo(goalX + goalW, goalY + goalH);
+    ctx.stroke();
+  }
+
+  function drawKeeper(layout) {
+    const { goalX, goalY, goalW, goalH } = layout;
+    const kx = goalX + ((keeper.nx + 1) * 0.5) * goalW;
+    const ky = goalY + (1 - keeper.ny) * goalH;
+    const scale = Math.max(0.75, goalW / 440);
+
+    ctx.save();
+    ctx.translate(kx, ky);
+    ctx.scale(scale, scale);
+
+    // Shadow on ground
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, (goalY + goalH - ky) / scale, 22, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tilt body when diving
+    const tilt = keeper.diving ? (keeper.targetNx - keeper.nx) * 0.65 : 0;
+    ctx.rotate(tilt);
+
+    // Torso (Bright Orange/Yellow Kit)
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.roundRect(-14, -18, 28, 36, 8);
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(0, -28, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outstretched Arms & Gloves
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-12, -10);
+    ctx.lineTo(-32, -20);
+    ctx.moveTo(12, -10);
+    ctx.lineTo(32, -20);
+    ctx.stroke();
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(-34, -21, 7, 0, Math.PI * 2);
+    ctx.arc(34, -21, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawAimReticle(layout) {
+    if (state !== 'AIMING' && state !== 'CHARGING') return;
+    const { goalX, goalY, goalW, goalH, spotX, spotY } = layout;
+    const ax = goalX + ((aim.nx + 1) * 0.5) * goalW;
+    const ay = goalY + (1 - aim.ny) * goalH;
+
+    // Dotted trajectory line
+    ctx.save();
+    ctx.setLineDash([6, 8]);
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(spotX, spotY);
+    ctx.lineTo(ax, ay);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Reticle
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(ax, ay, 15, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(ax, ay, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBall(layout) {
+    const { spotY, goalY, goalH } = layout;
+    const scale = 1 - Math.min(0.58, ball.z * 0.55);
+    const r = 16 * scale;
+
+    // Ground shadow
+    const shadowY = spotY + (goalY + goalH - spotY) * Math.min(1, ball.z) + 6;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(ball.x, shadowY, r * 1.05, r * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soccer ball
+    ctx.save();
+    ctx.translate(ball.x, ball.y);
+    ctx.rotate(ball.spin);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = Math.max(1.2, r * 0.12);
+    ctx.stroke();
+
+    // Pentagon pattern
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const px = Math.cos(a) * r * 0.42;
+      const py = Math.sin(a) * r * 0.42;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   function render() {
     ctx.clearRect(0, 0, width, height);
+    const layout = getLayout();
 
     ctx.save();
     effects.applyShake(ctx);
-    effects.renderBackground(ctx);
-
-    if (state !== 'START') {
-      // Powerups
-      for (const p of powerups) {
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.fillStyle = p.kind === 'SPREAD' ? '#facc15' : p.kind === 'SHIELD' ? '#38bdf8' : '#4ade80';
-        ctx.beginPath();
-        ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#070b14';
-        ctx.font = '800 11px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(p.kind[0], 0, 1);
-        ctx.restore();
-      }
-
-      // Bullets
-      ctx.fillStyle = '#38bdf8';
-      for (const b of bullets) {
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Enemies
-      for (const e of enemies) {
-        ctx.save();
-        ctx.translate(e.x, e.y);
-        if (e.type === 'asteroid') {
-          ctx.rotate(e.angle);
-          ctx.strokeStyle = '#cbd5e1';
-          ctx.fillStyle = '#475569';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          const sides = e.offsets.length;
-          for (let i = 0; i < sides; i++) {
-            const ang = (i / sides) * Math.PI * 2;
-            const r = e.radius * e.offsets[i];
-            const px = Math.cos(ang) * r;
-            const py = Math.sin(ang) * r;
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-          }
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        } else if (e.type === 'drone') {
-          ctx.fillStyle = '#f43f5e';
-          ctx.beginPath();
-          ctx.moveTo(0, e.radius);
-          ctx.lineTo(-e.radius, -e.radius * 0.7);
-          ctx.lineTo(0, -e.radius * 0.25);
-          ctx.lineTo(e.radius, -e.radius * 0.7);
-          ctx.closePath();
-          ctx.fill();
-        } else {
-          ctx.fillStyle = '#a855f7';
-          ctx.strokeStyle = '#e9d5ff';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(-e.radius, -e.radius * 0.75, e.radius * 2, e.radius * 1.5, 8);
-          ctx.fill();
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      // Player Ship
-      if (!(player.invuln > 0 && Math.floor(player.invuln * 16) % 2 === 0)) {
-        ctx.save();
-        ctx.translate(player.x, player.y);
-
-        // Thruster glow
-        ctx.fillStyle = player.dashTime > 0 ? '#facc15' : '#38bdf8';
-        ctx.beginPath();
-        ctx.moveTo(-6, player.radius * 0.75);
-        ctx.lineTo(0, player.radius + (player.dashTime > 0 ? 18 : 10));
-        ctx.lineTo(6, player.radius * 0.75);
-        ctx.closePath();
-        ctx.fill();
-
-        // Ship hull
-        ctx.fillStyle = '#f8fafc';
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(0, -player.radius);
-        ctx.lineTo(player.radius * 0.85, player.radius * 0.85);
-        ctx.lineTo(0, player.radius * 0.45);
-        ctx.lineTo(-player.radius * 0.85, player.radius * 0.85);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Shield ring
-        if (player.shield) {
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.arc(0, 0, player.radius + 8, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        ctx.restore();
-      }
-
-      // Virtual Touch Stick Visual
-      if (input.virtualStick.active) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(input.virtualStick.startX, input.virtualStick.startY, 48, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
-        ctx.beginPath();
-        ctx.arc(input.virtualStick.x, input.virtualStick.y, 20, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
+    drawPitchAndGoal(layout);
+    drawKeeper(layout);
+    drawAimReticle(layout);
+    drawBall(layout);
     effects.renderForeground(ctx);
     ctx.restore();
   }
@@ -570,30 +652,40 @@
 
   // Event Wiring
   window.addEventListener('resize', resizeCanvas);
-  btnStart.addEventListener('click', startGame);
-  btnRestart.addEventListener('click', startGame);
-  btnRestartPause.addEventListener('click', startGame);
+  btnStart.addEventListener('click', startMatch);
+  btnRestart.addEventListener('click', startMatch);
+  btnRestartPause.addEventListener('click', startMatch);
   btnResume.addEventListener('click', togglePause);
   btnPause.addEventListener('click', togglePause);
+
   btnMute.addEventListener('click', () => {
     sound.unlock();
     sound.toggleMute();
     updateMuteIcon();
   });
 
-  btnTouchDash.addEventListener('touchstart', (e) => {
+  // Shoot Button (Mouse + Touch)
+  const startCharge = (e) => {
     e.preventDefault();
-    input.actions.dash = true;
-  }, { passive: false });
-  btnTouchDash.addEventListener('touchend', () => {
-    input.actions.dash = false;
-  });
+    sound.unlock();
+    if (state === 'AIMING') buttonCharging = true;
+  };
+  const endCharge = (e) => {
+    e.preventDefault();
+    buttonCharging = false;
+  };
+
+  btnShoot.addEventListener('mousedown', startCharge);
+  window.addEventListener('mouseup', () => { buttonCharging = false; });
+  btnShoot.addEventListener('touchstart', startCharge, { passive: false });
+  btnShoot.addEventListener('touchend', endCharge, { passive: false });
+  btnShoot.addEventListener('touchcancel', endCharge, { passive: false });
 
   // Init
   resizeCanvas();
   updateMuteIcon();
   updateHUD();
-  setState('START');
+  setOverlayState('START');
   lastTime = performance.now();
   requestAnimationFrame(loop);
 })(window);

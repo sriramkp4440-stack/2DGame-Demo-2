@@ -1,5 +1,5 @@
 /**
- * Procedural Web Audio API sound synthesizer.
+ * Procedural Web Audio API sound synthesizer for Sports (Penalty Shootout).
  * Works offline on all modern browsers with zero external audio assets.
  * Exposes window.GameLib.SoundEngine
  */
@@ -11,7 +11,7 @@
   class SoundEngine {
     constructor() {
       this.ctx = null;
-      this.muted = localStorage.getItem('starlight_muted') === '1';
+      this.muted = localStorage.getItem('penalty_muted') === '1';
     }
 
     unlock() {
@@ -28,7 +28,7 @@
 
     setMuted(muted) {
       this.muted = Boolean(muted);
-      localStorage.setItem('starlight_muted', this.muted ? '1' : '0');
+      localStorage.setItem('penalty_muted', this.muted ? '1' : '0');
     }
 
     toggleMute() {
@@ -36,9 +36,9 @@
       return this.muted;
     }
 
-    _playTone({ type = 'sine', startFreq, endFreq, duration = 0.12, gain = 0.12 }) {
+    _playTone({ type = 'sine', startFreq, endFreq, duration = 0.12, gain = 0.12, delay = 0 }) {
       if (this.muted || !this.ctx) return;
-      const now = this.ctx.currentTime;
+      const now = this.ctx.currentTime + delay;
       const osc = this.ctx.createOscillator();
       const amp = this.ctx.createGain();
 
@@ -58,24 +58,31 @@
       osc.stop(now + duration);
     }
 
-    shoot() {
-      this._playTone({ type: 'triangle', startFreq: 680, endFreq: 220, duration: 0.08, gain: 0.08 });
+    whistle() {
+      this._playTone({ type: 'sine', startFreq: 2400, endFreq: 2650, duration: 0.14, gain: 0.08 });
+      this._playTone({ type: 'sine', startFreq: 2600, endFreq: 2350, duration: 0.12, gain: 0.07, delay: 0.12 });
     }
 
-    hit() {
-      this._playTone({ type: 'sawtooth', startFreq: 200, endFreq: 70, duration: 0.14, gain: 0.12 });
+    kick() {
+      this._playTone({ type: 'triangle', startFreq: 180, endFreq: 48, duration: 0.13, gain: 0.22 });
     }
 
-    explosion() {
-      this._playTone({ type: 'sawtooth', startFreq: 140, endFreq: 35, duration: 0.25, gain: 0.15 });
+    goal() {
+      this._playTone({ type: 'triangle', startFreq: 440, endFreq: 554, duration: 0.14, gain: 0.14 });
+      this._playTone({ type: 'triangle', startFreq: 554, endFreq: 659, duration: 0.14, gain: 0.14, delay: 0.1 });
+      this._playTone({ type: 'triangle', startFreq: 659, endFreq: 880, duration: 0.26, gain: 0.16, delay: 0.2 });
     }
 
-    powerup() {
-      this._playTone({ type: 'sine', startFreq: 440, endFreq: 880, duration: 0.18, gain: 0.12 });
+    save() {
+      this._playTone({ type: 'sawtooth', startFreq: 210, endFreq: 90, duration: 0.2, gain: 0.14 });
     }
 
-    dash() {
-      this._playTone({ type: 'sine', startFreq: 320, endFreq: 760, duration: 0.1, gain: 0.09 });
+    post() {
+      this._playTone({ type: 'square', startFreq: 520, endFreq: 310, duration: 0.18, gain: 0.13 });
+    }
+
+    miss() {
+      this._playTone({ type: 'sine', startFreq: 260, endFreq: 130, duration: 0.24, gain: 0.11 });
     }
   }
 
