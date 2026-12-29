@@ -133,6 +133,7 @@
     vy: 0,
     vz: 0,
     spin: 0,
+    trail: [],
     active: false,
     resolved: false,
     rebound: false,
@@ -274,6 +275,7 @@
     ball.active = false;
     ball.resolved = false;
     ball.rebound = false;
+    ball.trail = [];
 
     keeper.nx = 0;
     keeper.ny = 0.36;
@@ -658,6 +660,8 @@
       ball.x = ball.startX + (ball.targetX - ball.startX) * t;
       ball.y = ball.startY + (ball.targetY - ball.startY) * t - arc;
       ball.spin += dt * 16;
+      ball.trail.push({ x: ball.x, y: ball.y, z: ball.z });
+      if (ball.trail.length > 9) ball.trail.shift();
 
       // Keeper reaction & dive
       if (keeper.reactionTimer > 0) {
@@ -1120,6 +1124,19 @@
     const { spotY, goalY, goalH } = layout;
     const scale = 1 - Math.min(0.58, ball.z * 0.55);
     const r = 16 * scale;
+
+    // Flight motion trail
+    if (state === 'FLYING' && ball.trail.length > 1) {
+      for (let i = 0; i < ball.trail.length; i++) {
+        const pt = ball.trail[i];
+        const ratio = (i + 1) / ball.trail.length;
+        const tr = 14 * (1 - Math.min(0.58, pt.z * 0.55)) * ratio;
+        ctx.fillStyle = `rgba(250, 204, 21, ${0.18 * ratio})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, tr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // Ground shadow (softens as ball rises)
     const shadowY = spotY + (goalY + goalH - spotY) * Math.min(1, ball.z) + 6;
