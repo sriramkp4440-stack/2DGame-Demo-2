@@ -14,6 +14,7 @@
   const hud = document.getElementById('hud');
   const hudLevel = document.getElementById('hud-level');
   const hudKick = document.getElementById('hud-kick');
+  const hudDots = document.getElementById('hud-dots');
   const hudGoals = document.getElementById('hud-goals');
   const hudScore = document.getElementById('hud-score');
   const hudTime = document.getElementById('hud-time');
@@ -103,6 +104,7 @@
   let unlockedLevel = Math.max(1, Math.min(10, Number(localStorage.getItem('penalty_unlocked') || 1)));
   let currentLevel = unlockedLevel;
   let kickIndex = 1;
+  let kickResults = [];
   let goals = 0;
   let score = 0;
   let timeRemaining = LEVEL_TIME_LIMIT;
@@ -194,6 +196,15 @@
     const cfg = getLevelConfig();
     hudLevel.textContent = `${cfg.level}`;
     hudKick.textContent = `${Math.min(kickIndex, TOTAL_KICKS)} / ${TOTAL_KICKS}`;
+    if (hudDots) {
+      hudDots.innerHTML = '';
+      for (let i = 0; i < TOTAL_KICKS; i++) {
+        const dot = document.createElement('span');
+        const res = kickResults[i];
+        dot.className = `kick-dot${res ? ` ${res}` : ''}`;
+        hudDots.appendChild(dot);
+      }
+    }
     hudGoals.textContent = `${goals} / ${cfg.targetGoals}`;
     hudScore.textContent = score.toLocaleString();
     const timeSeconds = Math.max(0, Math.ceil(timeRemaining));
@@ -304,6 +315,7 @@
     sound.unlock();
     currentLevel = Math.max(1, Math.min(10, Number(levelNum) || unlockedLevel));
     kickIndex = 1;
+    kickResults = [];
     goals = 0;
     score = 0;
     timeRemaining = LEVEL_TIME_LIMIT;
@@ -502,6 +514,8 @@
                     (Math.abs(ny - 1.0) < 0.06 && Math.abs(nx) <= 1.04);
 
     if (hitPost) {
+      kickResults.push('miss');
+      updateHUD();
       sound.post();
       effects.shake(9, 0.22);
       effects.spawnBurst(ball.x, ball.y, '#f8fafc', 14, 180);
@@ -515,6 +529,8 @@
     }
 
     if (Math.abs(nx) > 1.02 || ny > 1.03) {
+      kickResults.push('miss');
+      updateHUD();
       sound.miss();
       effects.spawnPopup(ball.x, Math.max(goalY, ball.y - 12), 'WIDE / OVER!', '#f43f5e');
       state = 'RESULT';
@@ -527,6 +543,8 @@
     const effectiveReach = keeper.reach + (ball.shotPower < 0.4 ? 0.08 : 0);
 
     if (distToKeeper < effectiveReach) {
+      kickResults.push('miss');
+      updateHUD();
       sound.save();
       keeper.saveCelebration = 1.0;
       effects.shake(7, 0.16);
@@ -542,6 +560,7 @@
 
     // 3. GOAL!
     goals += 1;
+    kickResults.push('goal');
     strikerCelebrateTime = 1.2;
     const isTopBin = Math.abs(nx) > 0.65 && ny > 0.65;
     const isSweetPower = ball.shotPower >= 0.55 && ball.shotPower <= 0.85;
