@@ -206,9 +206,19 @@ body {
   width: 28%;
   top: 0;
   bottom: 0;
-  background: rgba(16, 185, 129, 0.28);
-  border-left: 1px dashed rgba(16, 185, 129, 0.7);
-  border-right: 1px dashed rgba(16, 185, 129, 0.7);
+  background: rgba(16, 185, 129, 0.34);
+  border-left: 1px dashed rgba(110, 231, 183, 0.85);
+  border-right: 1px dashed rgba(110, 231, 183, 0.85);
+  animation: sweetPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes sweetPulse {
+  0%, 100% {
+    background: rgba(16, 185, 129, 0.25);
+  }
+  50% {
+    background: rgba(16, 185, 129, 0.45);
+  }
 }
 
 .power-fill {

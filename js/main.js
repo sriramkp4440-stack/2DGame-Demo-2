@@ -315,6 +315,7 @@
   function startMatch(levelNum) {
     sound.unlock();
     currentLevel = Math.max(1, Math.min(10, Number(levelNum) || unlockedLevel));
+    kickIndex = 1;
     kickResults = [];
     goals = 0;
     goalStreak = 0;
