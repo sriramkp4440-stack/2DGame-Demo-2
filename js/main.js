@@ -691,91 +691,155 @@
     const tilt = keeper.diving ? Math.max(-1.15, Math.min(1.15, diveVec * 1.1)) : 0;
     ctx.rotate(tilt);
 
-    // Legs & Socks & Cleats
-    const legSpread = keeper.diving ? 10 : 8;
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 7;
+    const legSpread = keeper.diving ? 11 : 8;
+
+    // Legs, socks, and boots
+    ctx.strokeStyle = '#b87550';
+    ctx.lineWidth = 8;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-7, 14);
-    ctx.lineTo(-legSpread, 34);
-    ctx.moveTo(7, 14);
-    ctx.lineTo(legSpread, 34);
+    ctx.moveTo(-7, 15);
+    ctx.lineTo(-legSpread, 30);
+    ctx.moveTo(7, 15);
+    ctx.lineTo(legSpread, 30);
     ctx.stroke();
 
-    // Knee socks (orange)
-    ctx.strokeStyle = '#ea580c';
-    ctx.lineWidth = 6.5;
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.moveTo(-legSpread * 0.9, 25);
+    ctx.moveTo(-legSpread, 25);
     ctx.lineTo(-legSpread, 35);
-    ctx.moveTo(legSpread * 0.9, 25);
+    ctx.moveTo(legSpread, 25);
     ctx.lineTo(legSpread, 35);
     ctx.stroke();
 
-    // Cleats
-    ctx.fillStyle = '#111827';
-    ctx.beginPath();
-    ctx.ellipse(-legSpread, 37, 5.5, 3, 0, 0, Math.PI * 2);
-    ctx.ellipse(legSpread, 37, 5.5, 3, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Shorts
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath();
-    ctx.roundRect(-13, 6, 26, 13, 4);
-    ctx.fill();
-
-    // Goalkeeper Jersey (Bright Neon Orange + Dark Trim)
-    ctx.fillStyle = '#f97316';
-    ctx.beginPath();
-    ctx.roundRect(-14, -18, 28, 27, 7);
-    ctx.fill();
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(-14, -4, 28, 4);
-
-    // Head + Hair
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath();
-    ctx.arc(0, -27, 9.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath();
-    ctx.arc(0, -30, 9.5, Math.PI, 0);
-    ctx.fill();
-
-    // Arms & Pro Keeper Gloves
-    ctx.strokeStyle = '#f97316';
-    ctx.lineWidth = 6.5;
-    ctx.beginPath();
-    if (keeper.diving) {
-      // Stretched diving arms
-      ctx.moveTo(-11, -12);
-      ctx.lineTo(-28, -32);
-      ctx.moveTo(11, -12);
-      ctx.lineTo(28, -32);
-    } else {
-      // Ready crouch stance
-      ctx.moveTo(-12, -11);
-      ctx.lineTo(-26, -18);
-      ctx.moveTo(12, -11);
-      ctx.lineTo(26, -18);
-    }
-    ctx.stroke();
-
-    const gx = keeper.diving ? 30 : 28;
-    const gy = keeper.diving ? -34 : -19;
-    ctx.fillStyle = '#38bdf8';
-    ctx.strokeStyle = '#f8fafc';
+    ctx.strokeStyle = '#fed7aa';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(-gx, gy, 7, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(-legSpread - 2, 31);
+    ctx.lineTo(-legSpread + 2, 31);
+    ctx.moveTo(legSpread - 2, 31);
+    ctx.lineTo(legSpread + 2, 31);
     ctx.stroke();
+
+    ctx.fillStyle = '#111827';
     ctx.beginPath();
-    ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+    ctx.ellipse(-legSpread - 1, 37, 7, 3.5, -0.12, 0, Math.PI * 2);
+    ctx.ellipse(legSpread + 1, 37, 7, 3.5, 0.12, 0, Math.PI * 2);
     ctx.fill();
+
+    // Shorts and goalkeeper shirt
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(-13, 5, 26, 14, 4);
+    ctx.fill();
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(-10, 7, 20, 2);
+
+    const shirt = ctx.createLinearGradient(-14, -20, 14, 8);
+    shirt.addColorStop(0, '#fb923c');
+    shirt.addColorStop(0.5, '#f97316');
+    shirt.addColorStop(1, '#c2410c');
+    ctx.fillStyle = shirt;
+    ctx.beginPath();
+    ctx.moveTo(-10, -21);
+    ctx.quadraticCurveTo(-14, -21, -16, -15);
+    ctx.lineTo(-13, 7);
+    ctx.quadraticCurveTo(0, 12, 13, 7);
+    ctx.lineTo(16, -15);
+    ctx.quadraticCurveTo(14, -21, 10, -21);
+    ctx.lineTo(6, -23);
+    ctx.lineTo(-6, -23);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-13, 4, 26, 3);
+    ctx.fillStyle = '#fed7aa';
+    ctx.fillRect(-4, -22, 8, 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(-9, -17, 2, 16);
+    ctx.fillStyle = '#fff7ed';
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('1', 0, -3);
+
+    // Neck, face, and hair
+    ctx.fillStyle = '#b87550';
+    ctx.fillRect(-3.5, -27, 7, 7);
+    ctx.fillStyle = '#d99a70';
+    ctx.beginPath();
+    ctx.ellipse(0, -32, 8, 9.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#8f563d';
+    ctx.beginPath();
+    ctx.arc(0, -35, 8.2, Math.PI, 0);
+    ctx.lineTo(7.5, -32);
+    ctx.quadraticCurveTo(4, -35, 0, -34);
+    ctx.quadraticCurveTo(-4, -35, -7.5, -32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#3f2a24';
+    ctx.beginPath();
+    ctx.arc(-2.8, -31, 0.8, 0, Math.PI * 2);
+    ctx.arc(2.8, -31, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#70432f';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(-2, -27.5);
+    ctx.quadraticCurveTo(0, -26.5, 2, -27.5);
     ctx.stroke();
+
+    // Sleeves and forearms
+    const leftElbowX = keeper.diving ? -25 : -20;
+    const leftElbowY = keeper.diving ? -18 : -10;
+    const rightElbowX = keeper.diving ? 25 : 20;
+    const rightElbowY = keeper.diving ? -18 : -10;
+    const gloveX = keeper.diving ? 37 : 29;
+    const gloveY = keeper.diving ? -33 : -17;
+
+    ctx.strokeStyle = '#c2410c';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-11, -17);
+    ctx.lineTo(leftElbowX, leftElbowY);
+    ctx.lineTo(-gloveX + 5, gloveY + 2);
+    ctx.moveTo(11, -17);
+    ctx.lineTo(rightElbowX, rightElbowY);
+    ctx.lineTo(gloveX - 5, gloveY + 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#d99a70';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(leftElbowX, leftElbowY);
+    ctx.lineTo(-gloveX + 5, gloveY + 2);
+    ctx.moveTo(rightElbowX, rightElbowY);
+    ctx.lineTo(gloveX - 5, gloveY + 2);
+    ctx.stroke();
+
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * gloveX, gloveY);
+      ctx.fillStyle = '#0284c7';
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 7, 6, side * -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-3, -2);
+      ctx.lineTo(2, 2);
+      ctx.moveTo(-3, 1);
+      ctx.lineTo(2, 4);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.restore();
   }
