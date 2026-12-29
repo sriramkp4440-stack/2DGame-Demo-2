@@ -110,6 +110,7 @@
   let score = 0;
   let timeRemaining = LEVEL_TIME_LIMIT;
   let bestScore = Number(localStorage.getItem('penalty_best') || 0);
+  let levelStars = JSON.parse(localStorage.getItem('penalty_stars') || '{}');
   let lastTime = 0;
   let resultTimer = 0;
   let netRipple = 0;
@@ -230,6 +231,8 @@
     for (const cfg of LEVELS) {
       const unlocked = cfg.level <= unlockedLevel;
       const cleared = cfg.level < unlockedLevel;
+      const stars = Number(levelStars[cfg.level] || 0);
+      const starStr = stars > 0 ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `level-btn${cleared ? ' cleared' : ''}`;
@@ -237,7 +240,7 @@
       btn.innerHTML = `
         <span class="level-top">
           <span>LVL ${cfg.level}</span>
-          <span>${unlocked ? (cleared ? '★' : '▶') : '🔒'}</span>
+          <span>${unlocked ? (stars > 0 ? starStr : '▶') : '🔒'}</span>
         </span>
         <span class="level-name">${cfg.name}</span>
         <span class="level-req">Goal: ${cfg.targetGoals}/5</span>
@@ -397,6 +400,11 @@
     if (passed) {
       failedAttemptsByLevel[cfg.level] = 0;
       pausesUsedByLevel[cfg.level] = 0;
+      const earnedStars = goals >= 5 ? 3 : goals >= cfg.targetGoals + 1 ? 2 : 1;
+      if (earnedStars > (levelStars[cfg.level] || 0)) {
+        levelStars[cfg.level] = earnedStars;
+        localStorage.setItem('penalty_stars', JSON.stringify(levelStars));
+      }
     } else {
       failedAttemptsByLevel[cfg.level] += 1;
       if (failedAttemptsByLevel[cfg.level] >= MAX_FAILED_ATTEMPTS) {

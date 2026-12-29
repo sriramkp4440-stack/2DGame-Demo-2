@@ -526,6 +526,12 @@ h2 {
   font-size: 0.9rem;
 }
 
+.level-top span:last-child {
+  color: var(--gold);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}
+
 .level-name {
   font-size: 0.78rem;
   color: var(--accent);
