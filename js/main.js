@@ -116,6 +116,7 @@
   let netRipple = 0;
   let strikerKickTime = 0;
   let strikerCelebrateTime = 0;
+  let windNx = 0; // Gentle lateral wind on Levels 6-10
 
   // Normalized aim inside goalmouth: nx in [-1.05, 1.05], ny in [0.05, 1.08] (0=ground, 1=crossbar)
   const aim = { nx: 0.45, ny: 0.55 };
@@ -314,6 +315,7 @@
     keeper.saveCelebration = 0;
     strikerKickTime = 0;
     strikerCelebrateTime = 0;
+    windNx = currentLevel >= 6 ? (Math.random() - 0.5) * 0.24 * ((currentLevel - 4) / 6) : 0;
 
     power = 0;
     powerDir = 1;
@@ -483,6 +485,7 @@
       finalNy += excess * 0.28;
       finalNx += (Math.random() - 0.5) * excess * 0.22;
     }
+    finalNx += windNx;
 
     const targetX = goalX + ((finalNx + 1) * 0.5) * goalW;
     const targetY = goalY + (1 - finalNy) * goalH;
@@ -818,7 +821,22 @@
     ctx.arc(spotX, spotY + 6, Math.min(goalW * 0.36, 90), 0.12 * Math.PI, 0.88 * Math.PI);
     ctx.stroke();
 
-    // Soft stadium spotlight on penalty spot
+    // Subtle wind indicator on Levels 6-10
+    if (Math.abs(windNx) > 0.01 && (state === 'AIMING' || state === 'CHARGING' || state === 'FLYING')) {
+      const arrow = windNx > 0 ? '→' : '←';
+      const strength = Math.round(Math.abs(windNx) * 100);
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(width * 0.5 - 52, goalY - 30, 104, 22, 999);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`WIND ${arrow} ${strength}%`, width * 0.5, goalY - 19);
+      ctx.restore();
+    }
     const spotGlow = ctx.createRadialGradient(spotX, spotY + 6, 4, spotX, spotY + 6, 75);
     spotGlow.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
     spotGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
